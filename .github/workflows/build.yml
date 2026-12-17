@@ -1,0 +1,49 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Package release zip
+        run: cd dist && zip -r ../obs-panels.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: obs-panels
+          path: dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: obs-panels-zip
+          path: obs-panels.zip
+
+  release:
+    # Attach the static build to a GitHub release when a version tag is pushed
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: obs-panels-zip
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: obs-panels.zip
+          generate_release_notes: true
