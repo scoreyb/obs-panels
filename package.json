@@ -1,0 +1,17 @@
+{
+  "name": "obs-panels",
+  "version": "2.0.0",
+  "description": "Overlays and lower thirds for OBS: a control dock plus a browser-source view",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --serve",
+    "test": "node --test tests/"
+  },
+  "license": "SEE LICENSE IN README.md",
+  "devDependencies": {
+    "bootstrap": "^5.3.3",
+    "esbuild": "^0.24.0"
+  }
+}

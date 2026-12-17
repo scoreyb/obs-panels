@@ -9,36 +9,45 @@ in the action.
 ![OBS Panels example](docs/overview.png?raw=true)
 
 # Installation
-Unlike many OBS plugins, all content required for OBS Panels is available immediately online. This removes the installation step,
-and will soon unlock additional collaborative tools and features. The online version is always up to date with the latest release.
+OBS Panels is two static pages: a **control dock** (`config.html`) and a **view** (`view.html`) that
+you add as a browser source. They talk to each other through the browser's shared storage, so
+**both must be loaded from the same origin** (the same host, or the same local folder).
 
-## Online
-### Config panel
-In OBS, go to *View > Docks > Custom Browser Docks*.
+## Local (recommended)
+Download `obs-panels.zip` from the releases tab (or the latest build artifact from the Actions tab)
+and extract it somewhere permanent, e.g. `~/OBS-Panels`.
 
-Enter a dock name (e.g. OBS Panels)
+1. Dock: *View > Docks > Custom Browser Docks*. Name it e.g. "OBS Panels" and set the URL to
+   `file:///path/to/OBS-Panels/config.html`.
+2. View: *Sources > Add > Browser*. Tick **Local file** and choose `view.html`
+   (or use the `file:///` URL). Set width/height to your canvas (e.g. 1920 x 1080).
+   Untick *Shutdown source when not visible* and *Refresh browser when scene becomes active*.
+3. Make sure the browser source is at the top of the source list.
 
-Enter the following URL in the URL field: **http://fjord-online.com/panels/config.html**
+The dock shows **view connected** in the top right when the two are talking. If it says
+**no view detected**, the two pages are probably loaded from different origins.
 
-### View
-Add a new source: *Sources > Add > Browser*
-*
-Set the URL field to the hosted URL: **http://fjord-online.com/panels/view.html**
+On Linux, browser docks are not available under Wayland; run OBS under X11 (XWayland).
 
-Set the width and height to match your project resolution (e.g. 1920 x 1080, 4k is also supported)
+# Using it
+- **Add panel** with one of four types: lower third, text block, bullet list or image.
+- The **Live** switch shows/hides a panel on stream; panels animate in and out (slide, fade, zoom).
+- **Auto-hide** removes a panel again after N seconds.
+- **Next ▶** works through the list as a cue list: show the next panel, hide the others.
+- Images can be picked from disk (stored inside the saved state) or loaded from a URL.
+- *Backup, import & reset* exports your panels as JSON text and imports them again.
+- Panels are saved automatically. The view keeps showing the last state even when the dock is closed.
 
-Uncheck the box 'Refresh browser when scene becomes active'
-
-Press OK
-
-Ensure that the browser layer is at the top of your display: *Right click > Order > Move to top*
-
-## Local (offline)
-Download a recent release from the releases tab, or download a specific branch.
-
-Extract the zipped folder into a suitable location (e.g. user_folder/OBS-Panels)
-
-Follow the instructions for online installation, but replace the URLs with paths to your local config and view files
+# Development
+```bash
+npm install
+npm test          # unit tests
+npm run build     # static files into dist/
+npm run watch     # dev server at http://localhost:8080/config.html and /view.html
+```
+Source is in `src/`; `build.mjs` bundles it into plain scripts (no ES modules, so `file://` works).
+GitHub Actions builds `dist/` on every push and attaches `obs-panels.zip` to releases when a `v*` tag is pushed.
+Planned work is in [TODO.md](TODO.md).
 
 # Need more docs?
 If you need more help, please just make an issue, or drop us a line at info@fjord-online.com. This is a new project - no question is too silly!

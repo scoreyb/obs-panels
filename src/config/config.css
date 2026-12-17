@@ -1,0 +1,25 @@
+@import 'bootstrap/dist/css/bootstrap.min.css';
+
+body { padding: 8px; font-size: 14px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+.link { font-size: 12px; margin-left: auto; }
+.link::before { content: '\25CF'; margin-right: 4px; }
+.link.ok { color: #4caf50; }
+.link.bad { color: #e5534b; }
+.link.unknown { color: #aaa; }
+.error-banner { margin-bottom: 8px; }
+
+.panel-card { margin-bottom: 8px; }
+.panel-card > .card-header { display: flex; align-items: center; gap: 4px; padding: 4px 6px; }
+.panel-card .name { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel-card.live > .card-header { box-shadow: inset 3px 0 0 #4caf50; }
+.panel-body { padding: 8px; }
+.panel-body fieldset { border: 0; border-top: 1px solid var(--bs-border-color); margin: 8px 0 0; padding: 6px 0 0; }
+.panel-body legend { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #999; float: none; width: auto; padding: 0 6px 0 0; margin: 0; }
+.row-fields { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; align-items: center; }
+.row-fields label { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.row-fields .grow { flex: 1; min-width: 120px; }
+.row-fields input[type=number] { width: 70px; }
+.row-fields input[type=color] { width: 36px; height: 30px; padding: 2px; }
+.margin-grid input { width: 60px; }
+textarea { width: 100%; font-family: monospace; font-size: 12px; }
