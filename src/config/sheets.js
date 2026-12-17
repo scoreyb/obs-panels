@@ -10,7 +10,7 @@ export function openPresetPicker(onPick, library = [], onPickDesign = () => {}) 
     const own = h('div', { class: 'picker' });
     const { close } = sheet('Add from preset', grid, ...(library.length ? [h('h3', { class: 'sub-head' }, 'Your designs'), own] : []));
     for (const entry of library) {
-        own.append(h('button', { type: 'button', class: 'picker-item', onClick: () => { close(); onPickDesign(entry); } }, createThumb(samplePanel(entry.design), 'thumb picker-thumb'), h('span', { class: 'picker-name' }, entry.name), h('span', { class: 'picker-desc' }, 'Saved design')));
+        own.append(h('button', { type: 'button', class: 'picker-item', onClick: () => { close(); onPickDesign(entry); } }, createThumb(samplePanel(entry.design, entry.sampleContent), 'thumb picker-thumb'), h('span', { class: 'picker-name' }, entry.name), h('span', { class: 'picker-desc' }, 'Saved design')));
     }
     for (const pr of PRESETS) {
         const sample = { id: 'sample', name: pr.name, display: false, autoHide: 0, design: pr.design, content: { ...pr.sampleContent, imageWidth: 400 } };

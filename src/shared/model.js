@@ -44,20 +44,27 @@ export function defaultPanel(presetId = 'classic') {
 
 /** A new panel from a saved design (the library), with generic sample content. */
 export function panelFromDesign(entry) {
-    const content = normalizeContent(GENERIC_SAMPLE);
+    const content = normalizeContent(entry.sampleContent || GENERIC_SAMPLE);
     const design = normalizeDesign({ ...entry.design, presetId: null });
     return { id: newId(), name: entry.name || deriveName(design, content), display: false, autoHide: 0, content, design };
 }
 
-/** Saved designs ("library"): { id, name, design, createdAt }. */
+/** Saved designs ("library"): { id, name, design, sampleContent, createdAt }. sampleContent is what the design was saved with (null: none). */
 export function normalizeLibraryEntry(raw) {
     const r = raw && typeof raw === 'object' ? raw : {};
     return {
         id: typeof r.id === 'string' && r.id ? r.id : newId(),
         name: typeof r.name === 'string' && r.name.trim() ? r.name.trim().slice(0, 100) : 'Untitled design',
         design: normalizeDesign({ ...(r.design || {}), presetId: null }),
+        sampleContent: hasText(r.sampleContent) ? normalizeContent(r.sampleContent) : null,
         createdAt: num(r.createdAt, Date.now(), 0, 8.64e15),
     };
+}
+
+function hasText(c) {
+    if (!c || typeof c !== 'object') return false;
+    const n = normalizeContent(c);
+    return !!(n.title || n.subtitle || n.body || n.items.length || n.tickerItems.length || n.label || n.logo || n.image);
 }
 
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -123,7 +130,7 @@ export function migrateV2(raw) {
 
     const bodyLike = kind === 'text' ? body : lst;
     const design = {
-        layout: { kind: 'box', anchor, offsetX, offsetY, width, height: 0, safeMargin: 0, align: 'left', paddingX: n(style.padding, 12), paddingY: n(style.padding, 12) },
+        layout: { kind: 'box', anchor, offsetX, offsetY, width, height: 0, safeMargin: 0, align: 'left', paddingX: n(style.padding, 12), paddingY: n(style.padding, 12), overflow: 'auto', minScale: 0.6, scrollSpeed: 60, maxHeight: 0 },
         shape: { radius: n(style.radius, 0), corners: null, border: shapeBorder, shadow: kind !== 'image', clip: 'none' },
         background: { type: 'solid', colour: kind === 'image' ? '#000000' : style.background, opacity: kind === 'image' ? 0 : style.opacity },
         type: {

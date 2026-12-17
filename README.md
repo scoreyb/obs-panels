@@ -42,6 +42,12 @@ On Linux, browser docks are not available under Wayland; run OBS under X11 (XWay
   anchor), fonts and in/out animation. **Save design** updates the panel; **Save as preset** adds
   it to your library; **Export .obspanel** saves a design to a file you can import elsewhere.
 - *Import / export* backs up all panels and designs as JSON and imports them again.
+
+## Designing with an AI assistant
+[docs/AI_DESIGN_SKILL.md](docs/AI_DESIGN_SKILL.md) is a ready-made skill / system prompt for an AI
+assistant. Give it to the assistant, describe the look you want, and import the `.obspanel` JSON it
+returns in the design editor (*Import .obspanel...*). It documents every design option and includes
+worked examples, so the assistant needs no access to this code.
 - Panels are saved automatically. The view keeps showing the last state even when the dock is closed.
 
 # Development

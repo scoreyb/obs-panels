@@ -2,11 +2,17 @@
 
 import { applyDesign, applyPreset, PRESETS, samplePanel } from '../shared/presets.js';
 import { fileToDataUrl } from './image.js';
-import { button, confirmButton, field, h, textArea, textInput } from './ui.js';
+import { button, confirmButton, field, h, svg, textArea, textInput } from './ui.js';
 import { createThumb, updateThumb } from './thumb.js';
 
 const designChip = (label, thumb, pressed, onClick) =>
     h('button', { type: 'button', class: 'chip', title: label, 'aria-label': 'Look: ' + label, 'aria-pressed': String(pressed), onClick }, thumb, h('span', {}, label));
+
+const WARN = "Text doesn't fit this design";
+const warnIcon = () => svg('svg', { width: 16, height: 16, viewBox: '0 0 16 16', 'aria-hidden': 'true' },
+    svg('path', { d: 'M8 2L15 14H1Z', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }),
+    svg('path', { d: 'M8 6.5v3.2M8 11.6v.4', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round' }));
+const FIT_NOTE = { clipped: () => 'Part of the text is cut off.' };
 
 export const anchorLabel = (a) => (a === 'center' ? 'Centre' : a.replace('-', ' ').replace(/^./, (c) => c.toUpperCase()));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -51,10 +57,25 @@ export function createCard(id, ctx) {
     const nameEl = h('span', { class: 'name' });
     const metaEl = h('span', { class: 'meta' });
     const main = h('button', { type: 'button', class: 'card-main', 'aria-expanded': 'false', onClick: () => ctx.toggle(id) }, nameEl, metaEl);
+    const warn = h('span', { class: 'fit-warn', role: 'img', 'aria-label': WARN, title: WARN, hidden: true }, warnIcon());
     const tally = h('button', { type: 'button', class: 'tally', 'aria-pressed': 'false', onClick: () => ctx.toggleLive(id) });
     const host = h('div', { class: 'card-body-host' });
-    const el = h('div', { class: 'card', 'data-id': id }, h('div', { class: 'card-row' }, num, thumb, main, tally), host);
+    const el = h('div', { class: 'card', 'data-id': id }, h('div', { class: 'card-row' }, num, h('div', { class: 'thumb-wrap' }, thumb, warn), main, tally), host);
     let selected = false;
+    let fit = null;
+    let note = null;
+    function showFit() {
+        const bad = !!fit && fit.overflow && fit.cut; // shrunk or scrolling text still reads fine: only cut-off text is a problem
+        warn.hidden = !bad;
+        if (note) {
+            note.hidden = !bad;
+            if (bad) note.lastChild.textContent = `${WARN}. ${(FIT_NOTE[fit.state] || (() => ''))(fit)} Shorten the text or change the design's \u201cIf text doesn't fit\u201d setting.`;
+        }
+    }
+    thumb._slot.addEventListener('panelfit', (e) => {
+        fit = e.detail;
+        showFit();
+    });
 
     function update(panel, index) {
         num.textContent = String(index + 1).padStart(2, '0');
@@ -64,7 +85,8 @@ export function createCard(id, ctx) {
         tally.setAttribute('aria-pressed', String(panel.display));
         tally.setAttribute('aria-label', `On air: ${panel.name}`);
         el.classList.toggle('live', panel.display);
-        updateThumb(thumb, panel);
+        fit = updateThumb(thumb, panel);
+        showFit();
     }
 
     function buildBody() {
@@ -74,6 +96,7 @@ export function createCard(id, ctx) {
         const set = (fn) => ctx.edit(id, fn);
         const uid = (n) => `${id}-${n}`;
         const custom = d.presetId === null;
+        note = h('p', { class: 'fit-note', role: 'status', hidden: true }, warnIcon(), h('span', {}));
         const fields = [field('Name', textInput(uid('name'), panel.name, (v) => set((p) => (p.name = v.trim() || p.name))), uid('name'))];
 
         // look picker: compact thumbnail chips
@@ -91,12 +114,13 @@ export function createCard(id, ctx) {
         const chipBox = h('div', { class: 'chip-groups' }, chips);
         if (mine.length) {
             const own = h('div', { class: 'chips', role: 'group', 'aria-label': 'Your designs' });
-            for (const entry of mine) own.append(designChip(entry.name, createThumb(samplePanel(entry.design), 'thumb chip-thumb'), false, () => { ctx.edit(id, (p) => applyDesign(p, entry.design)); rebuild(); }));
+            for (const entry of mine) own.append(designChip(entry.name, createThumb(samplePanel(entry.design, entry.sampleContent), 'thumb chip-thumb'), false, () => { ctx.edit(id, (p) => applyDesign(p, entry.design, entry.sampleContent || undefined)); rebuild(); }));
             chipBox.append(h('span', { class: 'sub-label' }, 'Your designs'), own);
         }
         fields.push(h('div', { class: 'field' }, h('span', { class: 'label' }, 'Look'), chipBox));
 
         const kind = d.layout.kind;
+        fields.push(note);
         if (kind === 'ticker') {
             fields.push(field('Tag', textInput(uid('label'), c.label, (v) => set((p) => (p.content.label = v)), { placeholder: 'LIVE' }), uid('label')));
             fields.push(field('Items', textArea(uid('ticker'), c.tickerItems.join('\n'), 4, (v) => set((p) => (p.content.tickerItems = lines(v))), { placeholder: 'One headline per line' }), uid('ticker')));
@@ -134,6 +158,7 @@ export function createCard(id, ctx) {
             button('↓', () => ctx.act('down', id), 'btn-small', { 'aria-label': 'Move down', title: 'Move down', disabled: index >= ctx.count() - 1 }),
             confirmButton('Delete', 'Sure?', () => ctx.act('delete', id), 'btn-small btn-danger push-right', { 'aria-label': 'Delete panel' }),
         );
+        queueMicrotask(showFit);
         return h('div', { class: 'card-body' }, ...fields, actions);
     }
 

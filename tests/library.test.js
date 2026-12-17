@@ -85,3 +85,19 @@ test('next cue skips live panels and wraps; none when all are live', () => {
     assert.equal(cueAfter(2, 3), 0);
     assert.equal(cueAfter(0, 0), 0);
 });
+
+test('library entries keep their sample content through state, backup and design files', () => {
+    const sample = { title: 'Mine', subtitle: 'Own text', tickerItems: ['a', 'b'] };
+    const entry = normalizeLibraryEntry({ id: 'd1', name: 'Look', design: getPreset('ribbon').design, sampleContent: sample });
+    assert.equal(entry.sampleContent.title, 'Mine');
+    assert.equal(entry.sampleContent.imageWidth, 400);
+    assert.equal(normalizeLibraryEntry({ name: 'x' }).sampleContent, null);
+    assert.equal(normalizeLibraryEntry({ name: 'x', sampleContent: { title: 5 } }).sampleContent, null);
+    assert.deepEqual(normalizeState({ designs: [entry] }).designs[0], entry);
+    const back = parseImportAll(exportJson({ rev: 1, cue: 0, panels: [], designs: [entry] }));
+    assert.deepEqual(back.designs[0].sampleContent, entry.sampleContent);
+    assert.equal(panelFromDesign(entry).content.title, 'Mine');
+    const file = parseDesignFile(exportDesignFile({ name: 'N', design: entry.design, sampleContent: entry.sampleContent }));
+    assert.deepEqual(libraryEntryFromFile(file).sampleContent, entry.sampleContent);
+    assert.equal(libraryEntryFromFile(parseDesignFile(exportDesignFile({ name: 'N', design: entry.design }))).sampleContent, null);
+});

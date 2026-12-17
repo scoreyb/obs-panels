@@ -34,12 +34,12 @@ export function createRail(ctx) {
         const ids = new Set(lib.map((e) => 'l:' + e.id));
         for (const k of itemThumbs.keys()) if (k.startsWith('l:') && !ids.has(k)) itemThumbs.delete(k);
         libHead.hidden = libList.hidden = !lib.length;
-        libList.replaceChildren(...lib.map((e) => item('l:' + e.id, samplePanel(e.design), e.name, 'Saved design', draft.design.presetId === null && sameDesign(draft.design, e.design), () => ctx.pickEntry(e),
+        libList.replaceChildren(...lib.map((e) => item('l:' + e.id, samplePanel(e.design, e.sampleContent), e.name, 'Saved design', draft.design.presetId === null && sameDesign(draft.design, e.design), () => ctx.pickEntry(e),
             confirmButton('✕', 'Sure?', () => ctx.deleteEntry(e.id), 'btn-small btn-danger rail-del', { 'aria-label': 'Delete saved design ' + e.name, title: 'Delete saved design' }))));
 
         const c = draft.content;
-        const layers = [['Title', 'type', c.title || (draft.design.layout.kind === 'badge' && 'Centre')], ['Subtitle / lines', 'type', c.subtitle || c.body || c.items.length], ['Accent & border', 'size', true], ['Background', 'background', true], ['Logo', 'placement', c.logo], ['Ticker items', 'animation', draft.design.layout.kind === 'ticker']];
-        layerList.replaceChildren(...layers.filter((l) => l[2]).map(([name, sec]) => h('button', { type: 'button', class: 'layer-btn', onClick: () => ctx.openLayer(sec) }, h('span', {}, name), h('span', { class: 'layer-kind' }, sec === 'background' ? 'Fill' : sec === 'size' ? 'Shape' : 'Text'))));
+        const layers = [['Title', 'text', c.title || (draft.design.layout.kind === 'badge' && 'Centre')], ['Subtitle / lines', 'text', c.subtitle || c.body || c.items.length], ['Accent & border', 'shape', true], ['Background', 'style', true], ['Logo', 'layout', c.logo], ['Ticker items', 'motion', draft.design.layout.kind === 'ticker']];
+        layerList.replaceChildren(...layers.filter((l) => l[2]).map(([name, sec]) => h('button', { type: 'button', class: 'layer-btn', onClick: () => ctx.openLayer(sec) }, h('span', {}, name), h('span', { class: 'layer-kind' }, sec === 'style' ? 'Fill' : sec === 'shape' ? 'Shape' : 'Text'))));
     }
 
     const el = h('aside', { class: 'rail', 'aria-label': 'Start from' },

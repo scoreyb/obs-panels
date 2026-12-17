@@ -151,3 +151,10 @@ textarea.input { resize: vertical; min-height: 64px; }
     .field { grid-template-columns: 1fr; }
     .field > label, .field > .label { padding-top: 0; }
 }
+
+.thumb-wrap { position: relative; flex: none; }
+.fit-warn { position: absolute; top: -5px; right: -5px; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #dc2626; color: #fff; border: 1px solid #0b0d11; }
+.fit-warn svg { width: 12px; height: 12px; }
+.fit-warn[hidden], .fit-note[hidden] { display: none; }
+.fit-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 10px; border: 1px solid #7f1d1d; background: #2a1215; color: #fecaca; border-radius: 8px; font-size: 12px; line-height: 1.4; }
+.fit-note svg { flex: none; margin-top: 1px; }

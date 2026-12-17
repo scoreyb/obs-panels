@@ -31,5 +31,5 @@ export function parseDesignFile(text) {
 
 /** A library entry for a parsed design file. */
 export function libraryEntryFromFile(parsed) {
-    return normalizeLibraryEntry({ id: newId(), name: parsed.name, design: parsed.design, createdAt: Date.now() });
+    return normalizeLibraryEntry({ id: newId(), name: parsed.name, design: parsed.design, sampleContent: parsed.sampleContent, createdAt: Date.now() });
 }

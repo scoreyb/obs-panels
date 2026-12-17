@@ -38,7 +38,21 @@ let libraryId = null;
 let liveTimer = null;
 
 const autoHide = () => (panelId && (store.state.panels.find((p) => p.id === panelId) || {}).autoHide) || 0;
-const panelObject = () => ({ id: 'draft', name: draft.name, display: true, autoHide: autoHide(), design: draft.design, content: draft.content });
+// Stress test: long text in the preview only. It is never part of the draft, so it is never saved or pushed.
+let stress = false;
+function stressContent() {
+    const c = draft.content;
+    return {
+        ...c,
+        title: 'Dr. Alexandria Montgomery-Featherstonehaugh III, Chief Executive Officer',
+        subtitle: 'Founder and long-serving host of the Weekly Build podcast, live from the studio floor',
+        body: Array.from({ length: 6 }, (_, i) => `Line ${i + 1}: a rather long sentence that keeps going so that it has to wrap onto another line`).join('\n'),
+        items: [],
+        tickerItems: ['Breaking: an extremely long headline that goes on and on to test the ticker speed and spacing', 'Another long headline: please send your questions to the chat with the tag #ask before the break'],
+        label: c.label || 'LIVE',
+    };
+}
+const panelObject = () => ({ id: 'draft', name: draft.name, display: true, autoHide: autoHide(), design: draft.design, content: stress ? stressContent() : draft.content });
 
 // ---- chrome ----
 const errorEl = h('div', { class: 'error-banner', role: 'alert', hidden: true });
@@ -58,7 +72,18 @@ function refreshStatus() {
 
 const nameInput = h('input', { id: 'design-name', class: 'name-input', type: 'text', value: draft.name, 'aria-label': 'Design name', onInput: (e) => { draft.name = e.target.value; dirty = true; refreshStatus(); } });
 
+const SNAP_KEY = 'obsPanels.editor.snap';
+let snapOn = true;
+try {
+    snapOn = localStorage.getItem(SNAP_KEY) !== '0';
+} catch (e) {
+    /* storage unavailable */
+}
+
 const stage = createStage({
+    snapEnabled: () => snapOn,
+    openTab: (id) => inspector.open(id),
+    mutate: (fn, opts) => mutate(fn, opts),
     onOffset(x, y, final) {
         draft.design.layout.offsetX = x;
         draft.design.layout.offsetY = y;
@@ -67,6 +92,7 @@ const stage = createStage({
 });
 const timeline = createTimeline();
 const inspector = createInspector({
+    onTab: (id) => stage.setGuides(id === 'style'),
     design: () => draft.design,
     set: (path, value, opts) => mutate((d) => {
         const keys = path.split('.');
@@ -123,10 +149,10 @@ function save() {
         const name = draft.name.trim() || 'Untitled design';
         store.update((s) => {
             const entry = s.designs.find((d) => d.id === libraryId);
-            if (entry) Object.assign(entry, { name, design: { ...structuredClone(draft.design), presetId: null } });
+            if (entry) Object.assign(entry, { name, design: { ...structuredClone(draft.design), presetId: null }, sampleContent: normalizeContent(draft.content) });
             else {
                 libraryId = newId();
-                s.designs.push(normalizeLibraryEntry({ id: libraryId, name, design: draft.design, createdAt: Date.now() }));
+                s.designs.push(normalizeLibraryEntry({ id: libraryId, name, design: draft.design, sampleContent: draft.content, createdAt: Date.now() }));
             }
         });
         dirty = false;
@@ -136,7 +162,7 @@ function save() {
 
 function saveAsPreset(name) {
     const clean = name.trim() || draft.name.trim() || 'Untitled design';
-    store.update((s) => s.designs.push(normalizeLibraryEntry({ id: newId(), name: clean, design: draft.design, createdAt: Date.now() })));
+    store.update((s) => s.designs.push(normalizeLibraryEntry({ id: newId(), name: clean, design: draft.design, sampleContent: draft.content, createdAt: Date.now() })));
     setStatus(`Saved “${clean}” to your designs`);
 }
 
@@ -197,7 +223,7 @@ const rail = createRail({
     draft: () => draft,
     library: () => store.state.designs,
     pickPreset: (p) => replaceDesign(p.design, p.sampleContent, p),
-    pickEntry: (e) => replaceDesign(e.design, GENERIC_SAMPLE, null),
+    pickEntry: (e) => replaceDesign(e.design, e.sampleContent || GENERIC_SAMPLE, null),
     deleteEntry: (id) => store.update((s) => { s.designs = s.designs.filter((d) => d.id !== id); }),
     importFile: importSheet,
     openLayer: (sec) => inspector.open(sec),
@@ -226,9 +252,11 @@ const modeBtns = [['scene', 'Scene preview'], ['checker', 'Checkerboard']].map((
 const liveInput = h('input', { id: 'live-update', type: 'checkbox', disabled: !panelId, onChange: (e) => { live = e.target.checked; if (live && dirty) pushToPanel(false); refreshStatus(); } });
 const toolbar = h('div', { class: 'stage-tools' },
     h('span', {}, '1920 × 1080 output'), h('span', {}, '·'), h('span', {}, 'Safe area guide'),
+    h('label', { class: 'switch', for: 'snap-toggle', title: 'Snap to screen edges, centre and safe area while dragging (Shift = free)' }, h('input', { id: 'snap-toggle', type: 'checkbox', checked: snapOn, onChange: (e) => { snapOn = e.target.checked; try { localStorage.setItem(SNAP_KEY, snapOn ? '1' : '0'); } catch (err) { /* ignore */ } } }), h('span', {}, 'Snap')),
+    h('label', { class: 'switch', for: 'stress-toggle', title: 'Preview with long text to see how the design copes. Never saved.' }, h('input', { id: 'stress-toggle', type: 'checkbox', onChange: (e) => { stress = e.target.checked; stage.setStress(stress); stage.render(panelObject()); } }), h('span', {}, 'Stress test')),
     h('label', { class: 'switch live-switch', for: 'live-update', title: panelId ? 'Push every change to the panel straight away' : 'Only available when editing a panel' }, liveInput, h('span', {}, 'Live update')),
     h('div', { class: 'segmented' }, ...modeBtns));
-const centre = h('main', { class: 'centre' }, toolbar, stage.view, timeline.el, h('p', { class: 'hint' }, 'Drag the panel on the stage to move it (snaps to 8 px, hold Shift for 1 px).'));
+const centre = h('main', { class: 'centre' }, toolbar, stage.view, timeline.el, h('p', { class: 'hint' }, 'Click the panel to style it. Drag to move: snaps to guides and an 8 px grid, hold Shift for free 1 px moves. Arrow keys nudge 1 px (Shift: 10).'));
 
 app.append(header, saveAsRow, errorEl, h('div', { class: 'elayout' }, rail.el, centre, h('aside', { class: 'insp', 'aria-label': 'Design inspector' }, inspector.el)));
 
