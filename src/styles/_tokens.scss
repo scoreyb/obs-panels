@@ -1,0 +1,14 @@
+// Design tokens shared by every page.
+
+// the frame all panels are designed in
+$frame-width: 1920px;
+$frame-height: 1080px;
+
+// the view's own font (panels bring their own through their design)
+$system-font: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+// the debug log sits above every panel
+$log-z-index: 100000;
+
+// padding of the text in a panel next to a logo
+$logo-gap: 28px;

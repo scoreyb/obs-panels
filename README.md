@@ -53,14 +53,27 @@ worked examples, so the assistant needs no access to this code.
 - Panels are saved automatically. The view keeps showing the last state even when the dock is closed.
 
 # Development
+Vue 3 + TypeScript (strict) + Vite + SCSS. Needs Node 20 or newer.
 ```bash
 npm install
-npm test          # unit tests
-npm run build     # static files into dist/
-npm run watch     # dev server at http://localhost:8080/config.html, /editor.html, /view.html and /demo.html (all presets)
+npm test            # unit tests (Vitest)
+npm run typecheck   # vue-tsc for the app and the tests
+npm run build       # type-check, then one self-contained html per page in dist/
+npm run watch       # Vite dev server at http://127.0.0.1:8080/config.html, /editor.html, /view.html and /demo.html (all presets)
+npm run test:visual # builds, then compares 40 screenshots with tests/visual/__screenshots__ (see tests/visual/README.md)
 ```
-Source is in `src/`; `build.mjs` bundles it into plain scripts (no ES modules, so `file://` works).
-GitHub Actions builds `dist/` on every push and attaches `obs-panels.zip` to releases when a `v*` tag is pushed.
+`npm run build` writes `config.html`, `editor.html`, `view.html` and `demo.html` to `dist/`. Each is a single file with its script,
+styles and fonts inlined (`vite-plugin-singlefile`), so it also works from `file://` in OBS.
+
+Source layout (every file exports exactly one thing and is named after it; folders are namespaces):
+- `src/shared/` - the data model with no DOM: `design/`, `params/`, `template/`, `model/`, `presets/`, `slice/`, `svg/`, `designfile/`, `cue/`, and `sync/` (state store and transport).
+- `src/tools/` - the built-in tools (countdown, clock, counter...), one folder each.
+- `src/view/` - the view (browser source) as Vue components. `PanelRender` is the reusable panel renderer.
+- `src/pages/` - the html and entry point of each page. `src/styles/` - SCSS tokens, mixins and fonts.
+- `src/dock/` - the control dock (config.html) as Vue components, composables, state mutations and sheets; `src/demo/` - the preset demo page.
+- `src/editor/` - the design editor (editor.html): `components/` (app, header), `rail/`, `stage/` (preview, drag, guides), `toolbar/` (floating style toolbar), `inspector/` (tabs and controls), `fields/` (the Fields tab), `timeline/`, `sheets/`, `snap/` (pure snapping), `model/` (pure helpers), `composables/` (the draft and its store).
+
+GitHub Actions type-checks, tests and builds `dist/` on every push and attaches `obs-panels.zip` to releases when a `v*` tag is pushed.
 Planned work is in [TODO.md](TODO.md).
 
 # Need more docs?

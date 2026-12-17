@@ -1,0 +1,7 @@
+// Shared mixins.
+
+// stretch an absolutely positioned child over its (positioned) parent
+@mixin fill-parent {
+    position: absolute;
+    inset: 0;
+}
