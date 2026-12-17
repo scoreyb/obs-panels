@@ -1,0 +1,26 @@
+// The fonts the designs can use, bundled as woff2 (latin subset, only the weights the app needs) and inlined into
+// each page by the build, so the pages are self-contained and work from file://.
+@use 'sass:string';
+
+$fonts: (
+    ('inter', 'inter-latin-400-normal', 'Inter', 400, normal),
+    ('inter', 'inter-latin-500-normal', 'Inter', 500, normal),
+    ('inter', 'inter-latin-600-normal', 'Inter', 600, normal),
+    ('space-grotesk', 'space-grotesk-latin-500-normal', 'Space Grotesk', 500, normal),
+    ('space-grotesk', 'space-grotesk-latin-600-normal', 'Space Grotesk', 600, normal),
+    ('space-grotesk', 'space-grotesk-latin-700-normal', 'Space Grotesk', 700, normal),
+    ('instrument-serif', 'instrument-serif-latin-400-normal', 'Instrument Serif', 400, normal),
+    ('instrument-serif', 'instrument-serif-latin-400-italic', 'Instrument Serif', 400, italic),
+    ('bebas-neue', 'bebas-neue-latin-400-normal', 'Bebas Neue', 400, normal),
+    ('jetbrains-mono', 'jetbrains-mono-latin-500-normal', 'JetBrains Mono', 500, normal)
+);
+
+@each $package, $file, $family, $weight, $style in $fonts {
+    @font-face {
+        font-family: $family;
+        font-style: $style;
+        font-weight: $weight;
+        font-display: swap;
+        src: url('../../node_modules/@fontsource/#{$package}/files/#{$file}.woff2') format('woff2');
+    }
+}

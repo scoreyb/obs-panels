@@ -1,0 +1,929 @@
+{
+  "rev": 1000,
+  "cue": 1,
+  "panels": [
+    {
+      "id": "pclassic",
+      "name": "Classic · Alex Rivera",
+      "display": true,
+      "autoHide": 0,
+      "shownAt": 1773489540000,
+      "toolState": {},
+      "content": {
+        "title": "Alex Rivera",
+        "subtitle": "Host · The Weekly Build",
+        "body": "",
+        "items": [],
+        "tickerItems": [],
+        "label": "",
+        "logo": "",
+        "image": "",
+        "imageWidth": 400,
+        "params": {}
+      },
+      "design": {
+        "presetId": "classic",
+        "layout": {
+          "kind": "box",
+          "anchor": "bottom-left",
+          "offsetX": 19,
+          "offsetY": -54,
+          "width": "auto",
+          "height": 0,
+          "safeMargin": 5,
+          "align": "left",
+          "valign": "middle",
+          "paddingX": 72,
+          "paddingY": 40,
+          "overflow": "auto",
+          "minScale": 0.6,
+          "scrollSpeed": 60,
+          "maxHeight": 0
+        },
+        "shape": {
+          "radius": 12,
+          "corners": null,
+          "border": {
+            "width": 20,
+            "colour": "#f5b947",
+            "sides": "left"
+          },
+          "shadow": true,
+          "clip": "none"
+        },
+        "background": {
+          "type": "solid",
+          "colour": "#ffffff",
+          "colour2": "#1e293b",
+          "opacity": 100,
+          "angle": 135,
+          "image": "",
+          "svg": "",
+          "scrim": false,
+          "fit": "stretch",
+          "slice": {
+            "top": 0,
+            "right": 20,
+            "bottom": 0,
+            "left": 10
+          }
+        },
+        "type": {
+          "titleFont": "grotesk",
+          "bodyFont": "sans",
+          "titleSize": 80,
+          "subtitleSize": 46,
+          "titleColour": "#111318",
+          "subtitleColour": "#4b5160",
+          "titleWeight": 700,
+          "subtitleWeight": 400,
+          "letterSpacing": 0,
+          "subtitleSpacing": 0,
+          "uppercase": false,
+          "subtitleUppercase": false,
+          "titleItalic": false,
+          "subtitleItalic": false
+        },
+        "accent": "#f5b947",
+        "animation": {
+          "in": "slide",
+          "out": "mirror",
+          "duration": 600,
+          "easing": "expo-out",
+          "stagger": 80,
+          "loop": false,
+          "tickerSpeed": 120
+        },
+        "params": [],
+        "tools": []
+      }
+    },
+    {
+      "id": "pribbon",
+      "name": "Ribbon · Sam Okafor",
+      "display": false,
+      "autoHide": 0,
+      "shownAt": null,
+      "toolState": {},
+      "content": {
+        "title": "Sam Okafor",
+        "subtitle": "Guest · Rust tooling",
+        "body": "",
+        "items": [],
+        "tickerItems": [],
+        "label": "",
+        "logo": "",
+        "image": "",
+        "imageWidth": 400,
+        "params": {}
+      },
+      "design": {
+        "presetId": "ribbon",
+        "layout": {
+          "kind": "box",
+          "anchor": "bottom-left",
+          "offsetX": 0,
+          "offsetY": -130,
+          "width": 66,
+          "height": 296,
+          "safeMargin": 0,
+          "align": "left",
+          "valign": "middle",
+          "paddingX": 115,
+          "paddingY": 0,
+          "overflow": "auto",
+          "minScale": 0.6,
+          "scrollSpeed": 60,
+          "maxHeight": 0
+        },
+        "shape": {
+          "radius": 0,
+          "corners": null,
+          "border": {
+            "width": 0,
+            "colour": "#f5b947",
+            "sides": "none"
+          },
+          "shadow": false,
+          "clip": "ribbon"
+        },
+        "background": {
+          "type": "svg",
+          "colour": "#4f46e5",
+          "colour2": "#1e293b",
+          "opacity": 100,
+          "angle": 135,
+          "image": "",
+          "svg": "",
+          "scrim": false,
+          "fit": "stretch",
+          "slice": {
+            "top": 0,
+            "right": 20,
+            "bottom": 0,
+            "left": 10
+          }
+        },
+        "type": {
+          "titleFont": "grotesk",
+          "bodyFont": "sans",
+          "titleSize": 76,
+          "subtitleSize": 42,
+          "titleColour": "#ffffff",
+          "subtitleColour": "#1a1406",
+          "titleWeight": 700,
+          "subtitleWeight": 600,
+          "letterSpacing": 0.03,
+          "subtitleSpacing": 0.06,
+          "uppercase": true,
+          "subtitleUppercase": true,
+          "titleItalic": false,
+          "subtitleItalic": false
+        },
+        "accent": "#f5b947",
+        "animation": {
+          "in": "wipe",
+          "out": "mirror",
+          "duration": 700,
+          "easing": "expo-out",
+          "stagger": 80,
+          "loop": false,
+          "tickerSpeed": 120
+        },
+        "params": [],
+        "tools": []
+      }
+    },
+    {
+      "id": "pglass",
+      "name": "Glass · Up next",
+      "display": true,
+      "autoHide": 0,
+      "shownAt": 1773489540000,
+      "toolState": {},
+      "content": {
+        "title": "Up next",
+        "subtitle": "",
+        "body": "14:00 · Setting up the build\n14:30 · Q&A\n15:00 · Wrap-up",
+        "items": [],
+        "tickerItems": [],
+        "label": "",
+        "logo": "",
+        "image": "",
+        "imageWidth": 400,
+        "params": {}
+      },
+      "design": {
+        "presetId": "glass",
+        "layout": {
+          "kind": "box",
+          "anchor": "top-right",
+          "offsetX": -19,
+          "offsetY": 76,
+          "width": 38,
+          "height": 0,
+          "safeMargin": 5,
+          "align": "left",
+          "valign": "middle",
+          "paddingX": 64,
+          "paddingY": 56,
+          "overflow": "auto",
+          "minScale": 0.6,
+          "scrollSpeed": 60,
+          "maxHeight": 0
+        },
+        "shape": {
+          "radius": 60,
+          "corners": null,
+          "border": {
+            "width": 4,
+            "colour": "rgba(255,255,255,.3)",
+            "sides": "all"
+          },
+          "shadow": false,
+          "clip": "none"
+        },
+        "background": {
+          "type": "glass",
+          "colour": "#ffffff",
+          "colour2": "#1e293b",
+          "opacity": 14,
+          "angle": 135,
+          "image": "",
+          "svg": "",
+          "scrim": false,
+          "fit": "stretch",
+          "slice": {
+            "top": 0,
+            "right": 20,
+            "bottom": 0,
+            "left": 10
+          }
+        },
+        "type": {
+          "titleFont": "serif",
+          "bodyFont": "sans",
+          "titleSize": 88,
+          "subtitleSize": 46,
+          "titleColour": "#ffffff",
+          "subtitleColour": "#f1f5f9",
+          "titleWeight": 400,
+          "subtitleWeight": 400,
+          "letterSpacing": 0,
+          "subtitleSpacing": 0,
+          "uppercase": false,
+          "subtitleUppercase": false,
+          "titleItalic": true,
+          "subtitleItalic": false
+        },
+        "accent": "#ffffff",
+        "animation": {
+          "in": "rise",
+          "out": "mirror",
+          "duration": 700,
+          "easing": "expo-out",
+          "stagger": 80,
+          "loop": false,
+          "tickerSpeed": 120
+        },
+        "params": [],
+        "tools": []
+      }
+    },
+    {
+      "id": "pneon",
+      "name": "Neon · Starting soon",
+      "display": true,
+      "autoHide": 0,
+      "shownAt": 1773489540000,
+      "toolState": {
+        "votes": {
+          "count": 3
+        }
+      },
+      "content": {
+        "title": "Starting in {cd.remaining|mm:ss}",
+        "subtitle": "{topic} · {votes.count} votes",
+        "body": "",
+        "items": [],
+        "tickerItems": [],
+        "label": "",
+        "logo": "",
+        "image": "",
+        "imageWidth": 400,
+        "params": {
+          "topic": "Rust tooling",
+          "minutes": 600,
+          "mood": "hype",
+          "big": true
+        }
+      },
+      "design": {
+        "presetId": "neon",
+        "layout": {
+          "kind": "box",
+          "anchor": "center",
+          "offsetX": 0,
+          "offsetY": 0,
+          "width": 70,
+          "height": 504,
+          "safeMargin": 5,
+          "align": "center",
+          "valign": "middle",
+          "paddingX": 60,
+          "paddingY": 40,
+          "overflow": "auto",
+          "minScale": 0.6,
+          "scrollSpeed": 60,
+          "maxHeight": 0
+        },
+        "shape": {
+          "radius": 0,
+          "corners": null,
+          "border": {
+            "width": 0,
+            "colour": "#f5b947",
+            "sides": "none"
+          },
+          "shadow": false,
+          "clip": "none"
+        },
+        "background": {
+          "type": "animated-svg",
+          "colour": "#120a24",
+          "colour2": "#1e293b",
+          "opacity": 100,
+          "angle": 135,
+          "image": "",
+          "svg": "<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"4\" y=\"4\" width=\"312\" height=\"112\" rx=\"18\" fill=\"#120a24\" stroke=\"#a78bfa\" stroke-width=\"3\" stroke-dasharray=\"70 10\" class=\"a-dash\"/><rect x=\"4\" y=\"4\" width=\"312\" height=\"112\" rx=\"18\" fill=\"none\" stroke=\"#e879f9\" stroke-width=\"8\" opacity=\".25\" class=\"a-glow\"/></svg>",
+          "scrim": false,
+          "fit": "stretch",
+          "slice": {
+            "top": 0,
+            "right": 20,
+            "bottom": 0,
+            "left": 10
+          }
+        },
+        "type": {
+          "titleFont": "grotesk",
+          "bodyFont": "sans",
+          "titleSize": 104,
+          "subtitleSize": 48,
+          "titleColour": "#f5f3ff",
+          "subtitleColour": "#d8b4fe",
+          "titleWeight": 700,
+          "subtitleWeight": 400,
+          "letterSpacing": 0.04,
+          "subtitleSpacing": 0,
+          "uppercase": false,
+          "subtitleUppercase": false,
+          "titleItalic": false,
+          "subtitleItalic": false
+        },
+        "accent": "#a78bfa",
+        "animation": {
+          "in": "zoom",
+          "out": "mirror",
+          "duration": 700,
+          "easing": "expo-out",
+          "stagger": 80,
+          "loop": true,
+          "tickerSpeed": 120
+        },
+        "params": [
+          {
+            "id": "topic",
+            "label": "Topic",
+            "type": "text",
+            "default": "Q&A"
+          },
+          {
+            "id": "minutes",
+            "label": "Length",
+            "type": "duration",
+            "default": 600,
+            "min": 0,
+            "max": 7200
+          },
+          {
+            "id": "mood",
+            "label": "Mood",
+            "type": "choice",
+            "default": "chill",
+            "options": [
+              {
+                "value": "chill",
+                "label": "Chill"
+              },
+              {
+                "value": "hype",
+                "label": "Hype"
+              }
+            ]
+          },
+          {
+            "id": "big",
+            "label": "Big text",
+            "type": "toggle",
+            "default": false
+          }
+        ],
+        "tools": [
+          {
+            "id": "cd",
+            "kind": "countdown",
+            "duration": "{minutes}",
+            "start": "shown",
+            "target": ""
+          },
+          {
+            "id": "votes",
+            "kind": "counter",
+            "start": 0,
+            "step": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "pticker",
+      "name": "Ticker · News",
+      "display": false,
+      "autoHide": 0,
+      "shownAt": null,
+      "toolState": {},
+      "content": {
+        "title": "",
+        "subtitle": "",
+        "body": "",
+        "items": [],
+        "tickerItems": [
+          "New release notes are up in the channel",
+          "Questions? Drop them in chat with #ask"
+        ],
+        "label": "LIVE",
+        "logo": "",
+        "image": "",
+        "imageWidth": 400,
+        "params": {}
+      },
+      "design": {
+        "presetId": "ticker",
+        "layout": {
+          "kind": "ticker",
+          "anchor": "bottom-left",
+          "offsetX": 0,
+          "offsetY": 0,
+          "width": 100,
+          "height": 136,
+          "safeMargin": 0,
+          "align": "left",
+          "valign": "middle",
+          "paddingX": 0,
+          "paddingY": 0,
+          "overflow": "auto",
+          "minScale": 0.6,
+          "scrollSpeed": 60,
+          "maxHeight": 0
+        },
+        "shape": {
+          "radius": 0,
+          "corners": null,
+          "border": {
+            "width": 0,
+            "colour": "#f5b947",
+            "sides": "none"
+          },
+          "shadow": false,
+          "clip": "none"
+        },
+        "background": {
+          "type": "solid",
+          "colour": "#111318",
+          "colour2": "#1e293b",
+          "opacity": 100,
+          "angle": 135,
+          "image": "",
+          "svg": "",
+          "scrim": false,
+          "fit": "stretch",
+          "slice": {
+            "top": 0,
+            "right": 20,
+            "bottom": 0,
+            "left": 10
+          }
+        },
+        "type": {
+          "titleFont": "condensed",
+          "bodyFont": "sans",
+          "titleSize": 80,
+          "subtitleSize": 52,
+          "titleColour": "#ffffff",
+          "subtitleColour": "#e8eaef",
+          "titleWeight": 400,
+          "subtitleWeight": 400,
+          "letterSpacing": 0.06,
+          "subtitleSpacing": 0,
+          "uppercase": false,
+          "subtitleUppercase": false,
+          "titleItalic": false,
+          "subtitleItalic": false
+        },
+        "accent": "#d93636",
+        "animation": {
+          "in": "slide",
+          "out": "mirror",
+          "duration": 600,
+          "easing": "expo-out",
+          "stagger": 80,
+          "loop": true,
+          "tickerSpeed": 120
+        },
+        "params": [],
+        "tools": []
+      }
+    },
+    {
+      "id": "pbadge",
+      "name": "Badge · Sponsor",
+      "display": false,
+      "autoHide": 0,
+      "shownAt": null,
+      "toolState": {},
+      "content": {
+        "title": "[LOGO]",
+        "subtitle": "",
+        "body": "",
+        "items": [],
+        "tickerItems": [],
+        "label": "SPONSORED BY",
+        "logo": "",
+        "image": "",
+        "imageWidth": 400,
+        "params": {}
+      },
+      "design": {
+        "presetId": "badge",
+        "layout": {
+          "kind": "badge",
+          "anchor": "top-right",
+          "offsetX": 0,
+          "offsetY": 22,
+          "width": 24,
+          "height": 0,
+          "safeMargin": 5,
+          "align": "center",
+          "valign": "middle",
+          "paddingX": 0,
+          "paddingY": 0,
+          "overflow": "auto",
+          "minScale": 0.6,
+          "scrollSpeed": 60,
+          "maxHeight": 0
+        },
+        "shape": {
+          "radius": 0,
+          "corners": null,
+          "border": {
+            "width": 0,
+            "colour": "#f5b947",
+            "sides": "none"
+          },
+          "shadow": false,
+          "clip": "none"
+        },
+        "background": {
+          "type": "svg",
+          "colour": "#3ddc84",
+          "colour2": "#0b2a18",
+          "opacity": 100,
+          "angle": 135,
+          "image": "",
+          "svg": "",
+          "scrim": false,
+          "fit": "stretch",
+          "slice": {
+            "top": 0,
+            "right": 20,
+            "bottom": 0,
+            "left": 10
+          }
+        },
+        "type": {
+          "titleFont": "grotesk",
+          "bodyFont": "mono",
+          "titleSize": 44,
+          "subtitleSize": 46,
+          "titleColour": "#3ddc84",
+          "subtitleColour": "#4b5160",
+          "titleWeight": 700,
+          "subtitleWeight": 400,
+          "letterSpacing": 0,
+          "subtitleSpacing": 0,
+          "uppercase": false,
+          "subtitleUppercase": false,
+          "titleItalic": false,
+          "subtitleItalic": false
+        },
+        "accent": "#0b2a18",
+        "animation": {
+          "in": "pop",
+          "out": "mirror",
+          "duration": 700,
+          "easing": "spring",
+          "stagger": 80,
+          "loop": true,
+          "tickerSpeed": 120
+        },
+        "params": [],
+        "tools": []
+      }
+    },
+    {
+      "id": "poverflow",
+      "name": "Outline · Overflowing",
+      "display": false,
+      "autoHide": 0,
+      "shownAt": null,
+      "toolState": {},
+      "content": {
+        "title": "Dr. Alexandria Montgomery-Featherstonehaugh III, Chief Executive Officer",
+        "subtitle": "Founder and long-serving host of the Weekly Build podcast, live from the studio floor",
+        "body": "",
+        "items": [],
+        "tickerItems": [],
+        "label": "",
+        "logo": "",
+        "image": "",
+        "imageWidth": 400,
+        "params": {}
+      },
+      "design": {
+        "presetId": "classic-outline",
+        "layout": {
+          "kind": "box",
+          "anchor": "bottom-center",
+          "offsetX": 0,
+          "offsetY": -54,
+          "width": 30,
+          "height": 180,
+          "safeMargin": 5,
+          "align": "center",
+          "valign": "middle",
+          "paddingX": 96,
+          "paddingY": 40,
+          "overflow": "clip",
+          "minScale": 0.6,
+          "scrollSpeed": 60,
+          "maxHeight": 0
+        },
+        "shape": {
+          "radius": 56,
+          "corners": null,
+          "border": {
+            "width": 8,
+            "colour": "#5eead4",
+            "sides": "all"
+          },
+          "shadow": false,
+          "clip": "none"
+        },
+        "background": {
+          "type": "solid",
+          "colour": "#0c0e12",
+          "colour2": "#1e293b",
+          "opacity": 82,
+          "angle": 135,
+          "image": "",
+          "svg": "",
+          "scrim": false,
+          "fit": "stretch",
+          "slice": {
+            "top": 0,
+            "right": 20,
+            "bottom": 0,
+            "left": 10
+          }
+        },
+        "type": {
+          "titleFont": "grotesk",
+          "bodyFont": "sans",
+          "titleSize": 76,
+          "subtitleSize": 46,
+          "titleColour": "#ffffff",
+          "subtitleColour": "#a7f3e6",
+          "titleWeight": 600,
+          "subtitleWeight": 400,
+          "letterSpacing": 0,
+          "subtitleSpacing": 0,
+          "uppercase": false,
+          "subtitleUppercase": false,
+          "titleItalic": false,
+          "subtitleItalic": false
+        },
+        "accent": "#5eead4",
+        "animation": {
+          "in": "fade",
+          "out": "mirror",
+          "duration": 500,
+          "easing": "expo-out",
+          "stagger": 80,
+          "loop": false,
+          "tickerSpeed": 120
+        },
+        "params": [],
+        "tools": []
+      }
+    }
+  ],
+  "designs": [
+    {
+      "id": "lib1",
+      "name": "Lower third blue",
+      "design": {
+        "presetId": null,
+        "layout": {
+          "kind": "box",
+          "anchor": "bottom-left",
+          "offsetX": 19,
+          "offsetY": -54,
+          "width": "auto",
+          "height": 0,
+          "safeMargin": 5,
+          "align": "left",
+          "valign": "middle",
+          "paddingX": 72,
+          "paddingY": 40,
+          "overflow": "auto",
+          "minScale": 0.6,
+          "scrollSpeed": 60,
+          "maxHeight": 0
+        },
+        "shape": {
+          "radius": 12,
+          "corners": null,
+          "border": {
+            "width": 20,
+            "colour": "#38bdf8",
+            "sides": "left"
+          },
+          "shadow": true,
+          "clip": "none"
+        },
+        "background": {
+          "type": "solid",
+          "colour": "#0f172a",
+          "colour2": "#1e293b",
+          "opacity": 100,
+          "angle": 135,
+          "image": "",
+          "svg": "",
+          "scrim": false,
+          "fit": "stretch",
+          "slice": {
+            "top": 0,
+            "right": 20,
+            "bottom": 0,
+            "left": 10
+          }
+        },
+        "type": {
+          "titleFont": "grotesk",
+          "bodyFont": "sans",
+          "titleSize": 80,
+          "subtitleSize": 46,
+          "titleColour": "#f8fafc",
+          "subtitleColour": "#94a3b8",
+          "titleWeight": 700,
+          "subtitleWeight": 400,
+          "letterSpacing": 0,
+          "subtitleSpacing": 0,
+          "uppercase": false,
+          "subtitleUppercase": false,
+          "titleItalic": false,
+          "subtitleItalic": false
+        },
+        "accent": "#38bdf8",
+        "animation": {
+          "in": "slide",
+          "out": "mirror",
+          "duration": 600,
+          "easing": "expo-out",
+          "stagger": 80,
+          "loop": false,
+          "tickerSpeed": 120
+        },
+        "params": [],
+        "tools": []
+      },
+      "sampleContent": {
+        "title": "Jamie Lee",
+        "subtitle": "Producer",
+        "body": "",
+        "items": [],
+        "tickerItems": [],
+        "label": "",
+        "logo": "",
+        "image": "",
+        "imageWidth": 400,
+        "params": {}
+      },
+      "createdAt": 1773489600000
+    },
+    {
+      "id": "lib2",
+      "name": "Rounded card",
+      "design": {
+        "presetId": null,
+        "layout": {
+          "kind": "box",
+          "anchor": "bottom-center",
+          "offsetX": 0,
+          "offsetY": -54,
+          "width": "auto",
+          "height": 0,
+          "safeMargin": 5,
+          "align": "center",
+          "valign": "middle",
+          "paddingX": 96,
+          "paddingY": 40,
+          "overflow": "auto",
+          "minScale": 0.6,
+          "scrollSpeed": 60,
+          "maxHeight": 0
+        },
+        "shape": {
+          "radius": 56,
+          "corners": null,
+          "border": {
+            "width": 8,
+            "colour": "#f472b6",
+            "sides": "all"
+          },
+          "shadow": false,
+          "clip": "none"
+        },
+        "background": {
+          "type": "solid",
+          "colour": "#0c0e12",
+          "colour2": "#1e293b",
+          "opacity": 82,
+          "angle": 135,
+          "image": "",
+          "svg": "",
+          "scrim": false,
+          "fit": "stretch",
+          "slice": {
+            "top": 0,
+            "right": 20,
+            "bottom": 0,
+            "left": 10
+          }
+        },
+        "type": {
+          "titleFont": "grotesk",
+          "bodyFont": "sans",
+          "titleSize": 76,
+          "subtitleSize": 46,
+          "titleColour": "#ffffff",
+          "subtitleColour": "#a7f3e6",
+          "titleWeight": 600,
+          "subtitleWeight": 400,
+          "letterSpacing": 0,
+          "subtitleSpacing": 0,
+          "uppercase": false,
+          "subtitleUppercase": false,
+          "titleItalic": false,
+          "subtitleItalic": false
+        },
+        "accent": "#f472b6",
+        "animation": {
+          "in": "fade",
+          "out": "mirror",
+          "duration": 500,
+          "easing": "expo-out",
+          "stagger": 80,
+          "loop": false,
+          "tickerSpeed": 120
+        },
+        "params": [],
+        "tools": []
+      },
+      "sampleContent": {
+        "title": "Taylor Quinn",
+        "subtitle": "Moderator",
+        "body": "",
+        "items": [],
+        "tickerItems": [],
+        "label": "",
+        "logo": "",
+        "image": "",
+        "imageWidth": 400,
+        "params": {}
+      },
+      "createdAt": 1773489600000
+    }
+  ]
+}

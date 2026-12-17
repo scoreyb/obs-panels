@@ -19,8 +19,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
-      - run: npm run build
+      - name: Type-check (app and tests)
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build (one self-contained html per page in dist/)
+        run: npm run build
       - name: Package release zip
         run: cd dist && zip -r ../obs-panels.zip .
       - uses: actions/upload-artifact@v4
@@ -31,6 +35,26 @@ jobs:
         with:
           name: obs-panels-zip
           path: obs-panels.zip
+
+  visual:
+    # Pixel comparison against tests/visual/__screenshots__. Optional: baselines are recorded on a developer machine,
+    # so font rendering on the runner may differ slightly. It never blocks the build or a release.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:visual
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-diffs
+          path: test-results/
 
   release:
     # Attach the static build to a GitHub release when a version tag is pushed

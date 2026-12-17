@@ -1,0 +1,68 @@
+// Base of the control dock: colour tokens (as custom properties), reset, buttons, form controls and small utilities.
+// Loaded by the page entry before any component, so component styles can refine these at the same specificity.
+
+:root {
+    --bg: #111318;
+    --card: #15171d;
+    --card-2: #1a1d24;
+    --line: #23262e;
+    --line-2: #343944;
+    --input: #0d0f13;
+    --input-line: #2f3440;
+    --text: #e8eaef;
+    --muted: #9aa1af;
+    --amber: #f5b947;
+    --on-amber: #1a1406;
+    --live: #d93636;
+    --live-line: #ff6b6b;
+    --sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --head: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--amber); }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted { color: var(--muted); margin: 6px 0 0; font-size: 12px; min-height: 1em; }
+.mono-label { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; color: var(--muted); }
+
+#app { min-height: 100vh; display: flex; flex-direction: column; }
+
+// buttons
+.btn {
+    display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none;
+    min-height: 40px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--card-2);
+    color: var(--text); font-weight: 500; line-height: 1.2;
+}
+.btn:hover { border-color: #4a5060; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn-small { min-height: 36px; padding: 6px 11px; font-size: 12px; border-radius: 6px; }
+.btn-amber { background: var(--amber); border-color: var(--amber); color: var(--on-amber); font-weight: 600; }
+.btn-amber:hover { background: #ffd486; border-color: #ffd486; }
+.btn-quiet { background: transparent; }
+.btn-danger { background: transparent; border-color: #5a2a2a; color: #ff8a8a; }
+.btn-danger.armed { background: #3a1414; border-color: #8a2c2c; }
+.push-right { margin-left: auto; }
+
+// form controls
+.field { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 10px; align-items: start; font-size: 12px; }
+.field > label, .field > .label { color: var(--muted); padding-top: 9px; }
+.input { width: 100%; min-width: 0; min-height: 36px; background: var(--input); border: 1px solid var(--input-line); border-radius: 6px; padding: 7px 9px; }
+textarea.input { resize: vertical; min-height: 64px; }
+.input-small { width: 92px; flex: none; }
+.inline { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.inline .input { flex: 1 1 120px; }
+.inline .input-small { flex: none; }
+.sub-label, .sub-head { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; color: var(--muted); margin: 4px 0 4px; text-transform: uppercase; font-weight: 500; }
+.sub-head { margin: 6px 0 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+@media (max-width: 360px) {
+    .field { grid-template-columns: 1fr; }
+    .field > label, .field > .label { padding-top: 0; }
+}
