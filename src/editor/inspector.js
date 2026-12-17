@@ -2,7 +2,7 @@
 // Every control reads with get(path) and writes with set(path, value); sync() refreshes them all.
 
 import { guardSvg } from '../shared/svg.js';
-import { ANCHORS, FONTS } from '../shared/design.js';
+import { ANCHORS, FONTS, reanchor } from '../shared/design.js';
 import { fileToDataUrl } from '../config/image.js';
 import { button, h } from '../config/ui.js';
 
@@ -195,7 +195,7 @@ export function createInspector(api) {
         colour('Accent', 'accent'));
 
     // ---- PLACEMENT ----
-    const anchors = ANCHORS.map((a, i) => h('button', { type: 'button', class: 'anchor-btn', 'aria-label': ANCHOR_LABELS[i], title: ANCHOR_LABELS[i], onClick: () => api.set('layout.anchor', a) }));
+    const anchors = ANCHORS.map((a, i) => h('button', { type: 'button', class: 'anchor-btn', 'aria-label': ANCHOR_LABELS[i], title: ANCHOR_LABELS[i], onClick: () => api.mutate((d) => { d.layout = reanchor(d.layout, a); }) }));
     reg(() => anchors.forEach((b, i) => b.setAttribute('aria-pressed', String(get('layout.anchor') === ANCHORS[i]))));
     const place = section('placement', 'PLACEMENT',
         chips('Layout', 'layout.kind', [['box', 'Box'], ['ticker', 'Ticker'], ['badge', 'Badge'], ['fullframe', 'Full frame']]),
