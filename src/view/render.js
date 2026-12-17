@@ -1,4 +1,12 @@
-import { backgroundCss } from '../shared/model.js';
+// Renders a panel (content + design) into the DOM and plays its in/out animations.
+// Shared by the view (browser source) and the demo page. All user text goes in via textContent;
+// the only markup that is ever imported is custom SVG, and only after sanitizeSvg().
+
+import './panels.css';
+import { FONTS, FRAME, withAlpha } from '../shared/design.js';
+import { sanitizeSvg } from './sanitizeSvg.js';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function el(tag, className, text) {
     const e = document.createElement(tag);
@@ -7,144 +15,438 @@ function el(tag, className, text) {
     return e;
 }
 
-function px(v) {
-    return v === null || v === undefined ? '' : v + 'px';
+function svgEl(tag, attrs = {}) {
+    const e = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+    return e;
 }
 
-/** Build the inner content of a panel using DOM APIs only (no HTML strings). */
-function buildContent(panel) {
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let idCounter = 0;
+
+/** Scale the 1920x1080 stage element to fit a viewport. */
+export function fitStage(stage, viewportWidth, viewportHeight) {
+    const s = Math.min(viewportWidth / FRAME.width, viewportHeight / FRAME.height);
+    stage.style.transform = `scale(${s})`;
+    return s;
+}
+
+// ---- built-in SVG shapes ----
+
+function svgRoot(viewBox) {
+    return svgEl('svg', { viewBox, preserveAspectRatio: 'none', class: 'bg-svg', 'aria-hidden': 'true' });
+}
+
+function ribbonShape(d) {
+    const svg = svgRoot('0 0 300 70');
+    const o = d.background.opacity / 100;
+    svg.append(
+        svgEl('path', { d: 'M0 0H270L300 46H0Z', fill: d.background.colour, 'fill-opacity': o }),
+        svgEl('path', { d: 'M0 46H300L290 70H0Z', fill: d.accent }),
+        svgEl('path', { d: 'M236 0H252L282 46H266Z', fill: '#ffffff', opacity: 0.2 }),
+    );
+    return svg;
+}
+
+function blobShape(d) {
+    const svg = svgRoot('0 0 400 160');
+    svg.append(svgEl('path', { class: 'blob-path', d: 'M30 25C100 0 320 5 365 35C405 65 385 125 320 140C240 155 90 152 40 128C0 105 -15 50 30 25Z', fill: d.background.colour, 'fill-opacity': d.background.opacity / 100 }));
+    return svg;
+}
+
+function badgeSvg(d, label) {
+    const id = 'ring' + ++idCounter;
+    const svg = svgEl('svg', { viewBox: '0 0 100 100', class: 'badge-svg', 'aria-hidden': 'true' });
+    const defs = svgEl('defs');
+    defs.append(svgEl('path', { id, d: 'M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1 -76 0' }));
+    const g = svgEl('g', { class: 'a-spin' });
+    const unit = (label || ' ').toUpperCase() + ' · ';
+    const reps = Math.max(1, Math.round(236 / (unit.length * 7.2)));
+    const t = svgEl('text', { 'font-family': FONTS[d.type.bodyFont].stack, 'font-size': 8.4, 'font-weight': 500, fill: d.background.colour2, 'letter-spacing': 2 });
+    const path = svgEl('textPath', { href: '#' + id, textLength: 236, lengthAdjust: 'spacing' });
+    path.textContent = unit.repeat(reps);
+    t.append(path);
+    g.append(t);
+    svg.append(
+        defs,
+        svgEl('circle', { cx: 50, cy: 50, r: 48, fill: d.background.colour, 'fill-opacity': d.background.opacity / 100 }),
+        g,
+        svgEl('circle', { cx: 50, cy: 50, r: 27, fill: d.background.colour2 }),
+    );
+    return svg;
+}
+
+// ---- building ----
+
+function titleStyle(e, T) {
+    Object.assign(e.style, {
+        fontFamily: FONTS[T.titleFont].stack,
+        fontSize: T.titleSize + 'px',
+        fontWeight: String(T.titleWeight),
+        fontStyle: T.titleItalic ? 'italic' : 'normal',
+        color: T.titleColour,
+        letterSpacing: T.letterSpacing + 'em',
+        textTransform: T.uppercase ? 'uppercase' : 'none',
+    });
+}
+
+function subtitleStyle(e, T) {
+    Object.assign(e.style, {
+        fontFamily: FONTS[T.bodyFont].stack,
+        fontSize: T.subtitleSize + 'px',
+        fontWeight: String(T.subtitleWeight),
+        color: T.subtitleColour,
+        letterSpacing: T.subtitleSpacing + 'em',
+        textTransform: T.subtitleUppercase ? 'uppercase' : 'none',
+    });
+}
+
+function layer(className, text, style) {
+    const e = el('div', 'layer ' + className, text);
+    style(e);
+    return e;
+}
+
+function buildText(panel) {
+    const { type: T } = panel.design;
     const c = panel.content;
-    const parts = [];
-    switch (panel.kind) {
-        case 'lower-third': {
-            if (c.logo.display && c.logo.source) {
-                const icon = el('div', 'icon');
-                const img = el('img');
-                img.src = c.logo.source;
-                icon.append(img);
-                parts.push(icon);
+    const text = el('div', 'text');
+    const layers = [];
+    if (c.title) layers.push(layer('title', c.title, (e) => titleStyle(e, T)));
+    if (c.subtitle) layers.push(layer('subtitle', c.subtitle, (e) => subtitleStyle(e, T)));
+    if (c.body) layers.push(layer('body', c.body, (e) => subtitleStyle(e, T)));
+    if (c.items.length) {
+        const ul = layer('list', undefined, (e) => subtitleStyle(e, T));
+        ul.className = 'layer list';
+        const real = el('ul', 'list-inner');
+        real.style.cssText = 'margin:0;padding:0 0 0 1.2em';
+        for (const item of c.items) real.append(el('li', '', item));
+        ul.append(real);
+        layers.push(ul);
+    }
+    text.append(...layers);
+    return text;
+}
+
+function buildTicker(panel, p) {
+    const d = panel.design;
+    const { type: T, animation: A } = d;
+    const c = panel.content;
+    if (c.label) {
+        const label = el('div', 'ticker-label', c.label);
+        titleStyle(label, T);
+        label.style.background = d.accent;
+        label.style.padding = `0 ${Math.round(T.titleSize * 0.7)}px`;
+        p.append(label);
+    }
+    const scroll = el('div', 'ticker-scroll');
+    const items = c.tickerItems.filter((t) => t.trim() !== '');
+    const size = T.subtitleSize;
+    const gap = Math.round(size * 3);
+    // estimate the width of one pass so that each half of the track is wider than the frame:
+    // the track is two identical halves and scrolls by exactly one half, so the loop is seamless
+    const estimate = items.reduce((sum, t) => sum + t.length * size * 0.5 + gap, Math.round(size * 1.5)) || 1;
+    const reps = Math.max(1, Math.ceil((FRAME.width + 400) / estimate));
+    const track = el('div', 'ticker-track');
+    for (let half = 0; half < 2; half++) {
+        const group = el('div', 'ticker-group');
+        if (half) group.setAttribute('aria-hidden', 'true');
+        group.style.paddingLeft = Math.round(size * 1.5) + 'px';
+        for (let r = 0; r < reps; r++) {
+            for (const t of items) {
+                const s = el('span', 'ticker-item', t);
+                subtitleStyle(s, T);
+                s.style.marginRight = gap + 'px';
+                group.append(s);
             }
-            if (c.divider.display) {
-                const d = el('div', 'divider');
-                d.style.background = c.divider.background;
-                parts.push(d);
-            }
-            const text = el('div', 'text');
-            if (c.title.display) {
-                const t = el('div', 'title', c.title.text);
-                t.style.fontSize = c.title.size + 'px';
-                t.style.color = c.title.colour;
-                text.append(t);
-            }
-            if (c.subtitle.display) {
-                const s = el('div', 'subtitle', c.subtitle.text);
-                s.style.fontSize = c.subtitle.size + 'px';
-                s.style.color = c.subtitle.colour;
-                text.append(s);
-            }
-            parts.push(text);
-            break;
         }
-        case 'text':
-        case 'bullets': {
-            if (c.title.display) {
-                const t = el('div', 'stack-title', c.title.text);
-                t.style.fontSize = c.title.size + 'px';
-                t.style.color = c.title.colour;
-                parts.push(t);
-            }
-            if (panel.kind === 'text') {
-                const b = el('div', 'body', c.body.text);
-                b.style.fontSize = c.body.size + 'px';
-                b.style.color = c.body.colour;
-                parts.push(b);
-            } else {
-                const ul = el('ul', 'bullets');
-                ul.style.fontSize = c.list.size + 'px';
-                ul.style.color = c.list.colour;
-                for (const item of c.list.items) ul.append(el('li', '', item));
-                parts.push(ul);
-            }
-            break;
+        track.append(group);
+    }
+    track.style.animationDuration = Math.max(2, (estimate * reps) / A.tickerSpeed) + 's';
+    scroll.append(track);
+    p.append(scroll);
+}
+
+function buildBadge(panel, p) {
+    const d = panel.design;
+    const c = panel.content;
+    p.append(badgeSvg(d, c.label));
+    const centre = el('div', 'badge-centre');
+    if (c.logo) {
+        const img = el('img');
+        img.src = c.logo;
+        img.alt = '';
+        centre.append(img);
+    } else if (c.title) {
+        const t = el('div', '', c.title);
+        titleStyle(t, d.type);
+        centre.append(t);
+    }
+    p.append(centre);
+}
+
+const FLEX = { left: 'flex-start', center: 'center', right: 'flex-end', top: 'flex-start', middle: 'center', bottom: 'flex-end' };
+
+function anchorParts(anchor) {
+    if (anchor === 'center') return ['middle', 'center'];
+    const [v, h] = anchor.split('-');
+    return [v, h];
+}
+
+function build(root, panel) {
+    const d = panel.design;
+    const { layout: L, shape: S, background: B, animation: A } = d;
+    const c = panel.content;
+    const [row, col] = anchorParts(L.anchor);
+    const full = L.kind === 'fullframe';
+    const customSvg = (B.type === 'svg' || B.type === 'animated-svg') && S.clip === 'none';
+    const shaped = S.clip !== 'none' && (B.type === 'svg' || B.type === 'animated-svg');
+    const svgish = customSvg || shaped || L.kind === 'badge';
+
+    // slot: the safe area the panel is anchored in
+    const sx = full ? 0 : (FRAME.width * L.safeMargin) / 100;
+    const sy = full ? 0 : (FRAME.height * L.safeMargin) / 100;
+    root.className = 'slot';
+    Object.assign(root.style, {
+        left: sx + 'px',
+        right: sx + 'px',
+        top: sy + 'px',
+        bottom: sy + 'px',
+        justifyContent: FLEX[col],
+        alignItems: FLEX[row],
+    });
+
+    const p = el('div', 'panel kind-' + L.kind);
+    if (svgish) p.classList.add('svgish');
+    if (shaped) p.classList.add('clip-' + S.clip);
+    if (A.loop) p.classList.add('loop');
+    if (L.width === 'auto') p.classList.add('w-auto');
+    if (B.scrim) p.classList.add('scrim');
+    if (c.logo && L.kind !== 'badge') p.classList.add('has-logo');
+
+    const widthPx = L.width === 'auto' ? null : Math.round((FRAME.width * L.width) / 100);
+    const px = (v) => v + 'px';
+    Object.assign(p.style, {
+        width: full ? '100%' : widthPx ? px(widthPx) : 'fit-content',
+        height: full ? '100%' : L.height ? px(L.height) : L.kind === 'badge' && widthPx ? px(widthPx) : '',
+        translate: `${L.offsetX}px ${L.offsetY}px`,
+        textAlign: L.align,
+        borderRadius: S.corners ? S.corners.map(px).join(' ') : px(S.radius),
+    });
+
+    // border (not for shapes: they have their own outline)
+    if (S.border.width > 0 && S.border.sides !== 'none' && !svgish) {
+        const b = `${S.border.width}px solid ${S.border.colour}`;
+        if (S.border.sides === 'all') p.style.border = b;
+        else if (S.border.sides === 'left') p.style.borderLeft = b;
+        else if (S.border.sides === 'bottom') p.style.borderBottom = b;
+    }
+    if (S.shadow) {
+        if (svgish) p.style.filter = 'drop-shadow(0 18px 24px rgba(0, 0, 0, 0.35))';
+        else p.style.boxShadow = '0 18px 50px rgba(0, 0, 0, 0.4)';
+    }
+
+    // background
+    const bg = el('div', 'bg');
+    if (!svgish) {
+        switch (B.type) {
+            case 'gradient':
+                p.style.background = `linear-gradient(${B.angle}deg, ${withAlpha(B.colour, B.opacity)}, ${withAlpha(B.colour2, B.opacity)})`;
+                break;
+            case 'glass':
+                p.style.background = withAlpha(B.colour, B.opacity);
+                p.style.backdropFilter = 'blur(40px) saturate(1.4)';
+                break;
+            case 'image':
+            case 'gif':
+                p.style.background = withAlpha(B.colour, B.opacity);
+                bg.classList.add('clipped');
+                if (B.image) {
+                    const img = el('img', 'bg-img');
+                    img.src = B.image;
+                    img.alt = '';
+                    img.draggable = false;
+                    img.style.opacity = String(B.opacity / 100);
+                    bg.append(img);
+                }
+                break;
+            default:
+                p.style.background = withAlpha(B.colour, B.opacity);
         }
-        case 'image': {
-            if (c.image.source) {
-                const img = el('img', 'picture');
-                img.src = c.image.source;
-                img.style.width = c.image.width + 'px';
-                parts.push(img);
-            }
-            break;
+    } else if (shaped) {
+        bg.append(S.clip === 'ribbon' ? ribbonShape(d) : blobShape(d));
+    } else if (customSvg && B.svg) {
+        const svg = sanitizeSvg(B.svg);
+        if (svg) {
+            svg.setAttribute('class', 'bg-svg');
+            svg.setAttribute('aria-hidden', 'true');
+            bg.append(svg);
         }
     }
-    return parts;
+    if (B.scrim) {
+        const sc = el('div', 'scrim');
+        const dark = 'rgba(10, 12, 16, 0.88)';
+        if (L.align === 'right') Object.assign(sc.style, { right: '0', width: '72%', background: `linear-gradient(270deg, ${dark}, rgba(10, 12, 16, 0))` });
+        else if (L.align === 'center') Object.assign(sc.style, { left: '0', width: '100%', background: `linear-gradient(0deg, ${dark}, rgba(10, 12, 16, 0) 85%)` });
+        else Object.assign(sc.style, { left: '0', width: '72%', background: `linear-gradient(90deg, ${dark}, rgba(10, 12, 16, 0))` });
+        bg.append(sc);
+    }
+    if (L.kind !== 'ticker' && L.kind !== 'badge') p.append(bg);
+
+    if (L.kind === 'ticker') {
+        buildTicker(panel, p);
+    } else if (L.kind === 'badge') {
+        buildBadge(panel, p);
+    } else {
+        const pad = (v, s) => px(v + s);
+        const content = el('div', 'content');
+        Object.assign(content.style, {
+            padding: `${pad(L.paddingY, full ? FRAME.height * L.safeMargin / 100 : 0)} ${pad(L.paddingX, full ? FRAME.width * L.safeMargin / 100 : 0)}`,
+            alignItems: FLEX[L.align],
+            justifyContent: FLEX[L.valign],
+        });
+        const text = buildText(panel);
+        text.style.alignItems = FLEX[L.align];
+        if (c.logo) {
+            const img = el('img', 'logo');
+            img.src = c.logo;
+            img.alt = '';
+            content.append(img);
+        }
+        content.append(text);
+        if (c.image) {
+            const pic = el('img', 'layer picture');
+            pic.src = c.image;
+            pic.alt = '';
+            pic.style.width = c.imageWidth + 'px';
+            content.append(pic);
+        }
+        p.append(content);
+    }
+
+    root.replaceChildren(p);
 }
 
+/** Create the (hidden) container for one panel. */
 export function createPanelElement() {
-    const root = el('div', 'panel');
+    const root = el('div', 'slot');
     root.style.display = 'none';
     return root;
 }
 
-/** Apply layout, style and content to a panel's root element. */
+/** Apply content and design to a panel's container. Only rebuilds when something changed. */
 export function applyPanel(root, panel, zIndex) {
-    const m = panel.margins;
-    const centered = panel.position === 'center';
-    const s = panel.style;
-    const spacing = (m.left || 0) + (m.right || 0);
-
-    root.className = 'panel pos-' + panel.position + (panel.kind === 'text' || panel.kind === 'bullets' ? ' stack' : '');
-    Object.assign(root.style, {
-        top: centered ? '' : px(m.top),
-        right: centered ? '' : px(m.right),
-        bottom: centered ? '' : px(m.bottom),
-        left: centered ? '' : px(m.left),
-        background: panel.kind === 'image' ? 'transparent' : backgroundCss(s),
-        boxShadow: panel.kind === 'image' ? 'none' : '',
-        border: s.border.weight + 'px solid ' + s.border.colour,
-        padding: s.padding + 'px',
-        borderRadius: s.radius + 'px',
-        zIndex: String(zIndex),
-        width:
-            panel.layout.width === 'wide' && !centered
-                ? `calc(100% - ${spacing}px)`
-                : panel.layout.width === 'fixed'
-                  ? panel.layout.widthPx + 'px'
-                  : 'fit-content',
-    });
-
-    // only rebuild content when it actually changed, to avoid flicker
-    const sig = JSON.stringify([panel.kind, panel.content]);
+    const sig = JSON.stringify([panel.design, panel.content]);
     if (root._sig !== sig) {
         root._sig = sig;
-        root.replaceChildren(...buildContent(panel));
+        build(root, panel);
     }
+    root.style.zIndex = String(zIndex);
 }
 
-function offscreen(position) {
-    if (position.endsWith('left')) return [-1, 0];
-    if (position.endsWith('right')) return [1, 0];
+// ---- animation ----
+
+function direction(anchor) {
+    const [row, col] = anchorParts(anchor);
+    if (col === 'left') return [-1, 0];
+    if (col === 'right') return [1, 0];
+    if (row === 'top') return [0, -1];
     return [0, 1];
 }
 
-export function keyframes(type, position, entering) {
-    const [dx, dy] = offscreen(position);
-    let hidden;
+/** Keyframes for an entrance (or, reversed, an exit). Returns null for 'none'. */
+export function keyframes(type, anchor, entering, kind = 'box') {
+    let [dx, dy] = direction(anchor);
+    if (reducedMotion() && type !== 'none') type = 'fade';
+    let frames;
     switch (type) {
         case 'slide':
-            hidden = { transform: `translate(${dx * 110}%, ${dy * 40}px)`, opacity: 0 };
+            frames = kind === 'ticker' ? [{ transform: `translateY(${dy * 100 || 100}%)` }, { transform: 'none' }] : [{ transform: `translate(${dx * 140}px, ${dy * 70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }];
+            break;
+        case 'wipe': {
+            if (anchor === 'center') [dx, dy] = [-1, 0];
+            const from = dx < 0 ? 'inset(0 100% 0 0)' : dx > 0 ? 'inset(0 0 0 100%)' : dy < 0 ? 'inset(0 0 100% 0)' : 'inset(100% 0 0 0)';
+            frames = [{ clipPath: from }, { clipPath: 'inset(0 0 0 0)' }];
+            break;
+        }
+        case 'fade':
+            frames = [{ opacity: 0 }, { opacity: 1 }];
+            break;
+        case 'pop':
+            frames = [{ transform: 'scale(0.6)', opacity: 0, offset: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1, offset: 1 }];
             break;
         case 'zoom':
-            hidden = { transform: 'scale(0.8)', opacity: 0 };
+            frames = [{ transform: 'scale(0.8)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }];
             break;
-        case 'fade':
-            hidden = { opacity: 0 };
+        case 'rise':
+            frames = [{ transform: 'translateY(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }];
             break;
         default:
             return null;
     }
-    const shown = { transform: 'none', opacity: 1 };
-    // opacity from the stylesheet is 1; keep `transform` key present for smooth interpolation
-    hidden.transform = hidden.transform || 'none';
-    return entering ? [hidden, shown] : [shown, hidden];
+    if (entering) return frames;
+    return frames.reverse().map((f) => (f.offset === undefined ? f : { ...f, offset: 1 - f.offset }));
+}
+
+const EASE = {
+    'expo-out': ['cubic-bezier(0.16, 1, 0.3, 1)', 'cubic-bezier(0.7, 0, 0.84, 0)'],
+    spring: ['cubic-bezier(0.34, 1.56, 0.64, 1)', 'cubic-bezier(0.36, 0, 0.66, -0.56)'],
+    linear: ['linear', 'linear'],
+    ease: ['ease-out', 'ease-in'],
+};
+
+function layerFrames(anchor) {
+    const [dx, dy] = direction(anchor);
+    if (reducedMotion()) return [{ opacity: 0 }, { opacity: 1 }];
+    return [{ opacity: 0, transform: `translate(${dx * 40}px, ${dx === 0 ? dy * 24 : 0}px)` }, { opacity: 1, transform: 'none' }];
+}
+
+/**
+ * Show or hide a panel with its designed animation. `animate=false` shows/hides immediately
+ * (used for the very first state so a reload doesn't replay every entrance).
+ */
+export function playPanel(root, panel, entering, animate = true) {
+    if (root._anims) root._anims.forEach((a) => a.cancel());
+    root._anims = [];
+    clearTimeout(root._timer);
+
+    if (entering) root.style.display = '';
+    const p = root.firstElementChild;
+    const { layout: L, animation: A } = panel.design;
+    const type = entering ? A.in : A.out === 'mirror' ? A.in : A.out;
+    const frames = animate && p ? keyframes(type, L.anchor, entering, L.kind) : null;
+    if (!frames || A.duration === 0) {
+        if (!entering) root.style.display = 'none';
+        return;
+    }
+
+    const [easeIn, easeOut] = EASE[A.easing];
+    const main = p.animate(frames, { duration: A.duration, easing: entering ? easeIn : easeOut, fill: entering ? 'backwards' : 'forwards' });
+    root._anims.push(main);
+
+    if (entering) {
+        if (A.stagger > 0) {
+            p.querySelectorAll('.layer').forEach((node, i) => {
+                root._anims.push(node.animate(layerFrames(L.anchor), { duration: A.duration, delay: A.stagger * (i + 1), easing: easeIn, fill: 'backwards' }));
+            });
+        }
+        return;
+    }
+    const finish = () => {
+        if (root._anims.includes(main)) {
+            root.style.display = 'none';
+            root._anims.forEach((a) => a.cancel());
+            root._anims = [];
+        }
+    };
+    main.onfinish = finish;
+    // a page that isn't being painted never ticks its animations; don't leave the panel stuck
+    root._timer = setTimeout(finish, A.duration + 150);
+}
+
+/** Immediately remove any running animation and timer (when a panel is deleted). */
+export function disposePanel(root) {
+    if (root._anims) root._anims.forEach((a) => a.cancel());
+    clearTimeout(root._timer);
 }

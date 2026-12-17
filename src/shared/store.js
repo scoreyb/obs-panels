@@ -57,7 +57,8 @@ export function createStore(role, handlers) {
                 break;
             }
             case 'ping':
-                transport.send('pong', { via, to: msg.id });
+                // only the view answers: the dock uses pongs to tell whether a view is alive
+                if (role === 'view') transport.send('pong', { via, to: msg.id });
                 break;
             case 'pong':
                 linkInfo.lastPong = Date.now();

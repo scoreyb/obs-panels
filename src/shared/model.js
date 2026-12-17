@@ -1,16 +1,14 @@
 // Data model for panels and the shared state document. Pure functions, no DOM.
+//
+// A panel is { id, display, autoHide, content, design }. `content` is what it says, `design` is how it
+// looks (see design.js). Panels saved by v2 of the app (position / margins / style / kind ...) are
+// migrated in place by normalizePanel().
 
+import { ANCHORS, FRAME, imageOr, normalizeDesign, num } from './design.js';
+import { GENERIC_SAMPLE, PRESETS, getPreset } from './presets.js';
+
+// the storage key is unchanged: old state is migrated when it is loaded
 export const STORAGE_KEY = 'obsPanels.state.v1';
-
-export const KINDS = {
-    'lower-third': 'Lower third',
-    text: 'Text block',
-    bullets: 'Bullet list',
-    image: 'Image',
-};
-export const POSITIONS = ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'center'];
-export const ANIMATIONS = ['slide', 'fade', 'zoom', 'none'];
-export const WIDTHS = ['auto', 'wide', 'fixed'];
 
 export function newId() {
     return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -22,81 +20,144 @@ export function nextRev(prev) {
 }
 
 export function emptyState() {
-    return { rev: 0, cue: 0, panels: [] };
+    return { rev: 0, cue: 0, panels: [], designs: [] };
 }
 
-export function defaultPanel(kind = 'lower-third') {
+/** A readable default name: "<preset> · <title>". */
+export function deriveName(design, content) {
+    const preset = PRESETS.find((p) => p.id === design.presetId);
+    const what = content.title || content.label || content.subtitle || (content.tickerItems && content.tickerItems[0]) || '';
+    return `${preset ? preset.name : 'Custom'}${what ? ' · ' + what : ''}`.slice(0, 100);
+}
+
+export function defaultContent() {
+    return { title: '', subtitle: '', body: '', items: [], tickerItems: [], label: '', logo: '', image: '', imageWidth: 400 };
+}
+
+/** A new panel using a preset's design and sample content (Classic unless told otherwise). */
+export function defaultPanel(presetId = 'classic') {
+    const preset = getPreset(presetId);
+    const content = normalizeContent(preset.sampleContent);
+    const design = structuredClone(preset.design);
+    return { id: newId(), name: deriveName(design, content), display: false, autoHide: 0, content, design };
+}
+
+/** A new panel from a saved design (the library), with generic sample content. */
+export function panelFromDesign(entry) {
+    const content = normalizeContent(GENERIC_SAMPLE);
+    const design = normalizeDesign({ ...entry.design, presetId: null });
+    return { id: newId(), name: entry.name || deriveName(design, content), display: false, autoHide: 0, content, design };
+}
+
+/** Saved designs ("library"): { id, name, design, createdAt }. */
+export function normalizeLibraryEntry(raw) {
+    const r = raw && typeof raw === 'object' ? raw : {};
     return {
-        id: newId(),
-        kind: kind in KINDS ? kind : 'lower-third',
-        display: false,
-        position: kind === 'text' || kind === 'bullets' ? 'top-right' : kind === 'image' ? 'top-left' : 'bottom-left',
-        layout: { width: 'auto', widthPx: 600 },
-        margins: { top: null, right: 50, bottom: 50, left: 50 },
-        style: {
-            background: '#000000',
-            opacity: 85,
-            border: { colour: '#00ff00', weight: 0 },
-            padding: 12,
-            radius: 0,
-        },
-        content: {
-            logo: { display: false, source: '' },
-            divider: { display: true, background: '#ff0000' },
-            title: { display: true, text: 'Title', colour: '#ffffff', size: 48 },
-            subtitle: { display: true, text: 'Subtitle', colour: '#ffffff', size: 24 },
-            body: { text: 'Paragraph text', colour: '#ffffff', size: 28 },
-            list: { items: ['First point', 'Second point'], colour: '#ffffff', size: 28 },
-            image: { source: '', width: 400 },
-        },
-        animation: { in: 'slide', out: 'slide', duration: 500 },
-        autoHide: 0,
+        id: typeof r.id === 'string' && r.id ? r.id : newId(),
+        name: typeof r.name === 'string' && r.name.trim() ? r.name.trim().slice(0, 100) : 'Untitled design',
+        design: normalizeDesign({ ...(r.design || {}), presetId: null }),
+        createdAt: num(r.createdAt, Date.now(), 0, 8.64e15),
     };
 }
 
-/** Fill in missing fields and coerce types, based on the defaults. Unknown fields are dropped. */
-function mergeDefaults(defaults, raw) {
-    if (Array.isArray(defaults)) {
-        return Array.isArray(raw) ? raw.filter((x) => typeof x === 'string') : defaults.slice();
-    }
-    if (defaults !== null && typeof defaults === 'object') {
-        const src = raw !== null && typeof raw === 'object' ? raw : {};
-        const out = {};
-        for (const key of Object.keys(defaults)) {
-            out[key] = mergeDefaults(defaults[key], src[key]);
-        }
-        return out;
-    }
-    if (defaults === null) {
-        // nullable number (margins): null means "unset"
-        return typeof raw === 'number' && Number.isFinite(raw) ? raw : null;
-    }
-    if (typeof defaults === 'number') {
-        return typeof raw === 'number' && Number.isFinite(raw) ? raw : defaults;
-    }
-    return typeof raw === typeof defaults ? raw : defaults;
+const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+const list = (v, max, len) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, max).map((x) => x.slice(0, len)) : []);
+
+export function normalizeContent(raw) {
+    const r = raw && typeof raw === 'object' ? raw : {};
+    return {
+        title: text(r.title, 500),
+        subtitle: text(r.subtitle, 500),
+        body: text(r.body, 5000),
+        items: list(r.items, 100, 500),
+        tickerItems: list(r.tickerItems, 100, 500),
+        label: text(r.label, 100),
+        logo: imageOr(r.logo),
+        image: imageOr(r.image),
+        imageWidth: num(r.imageWidth, 400, 10, 1920),
+    };
+}
+
+// ---- v2 -> v3 migration ----
+
+function isLegacy(raw) {
+    return !!raw && typeof raw === 'object' && !raw.design && (raw.position !== undefined || raw.style !== undefined || raw.margins !== undefined || raw.kind !== undefined || (raw.content && typeof raw.content.title === 'object' && raw.content.title !== null));
+}
+
+const obj = (v) => (v && typeof v === 'object' ? v : {});
+const n = (v, def) => (typeof v === 'number' && Number.isFinite(v) ? v : def);
+const OLD_ANIM = ['slide', 'fade', 'zoom', 'none'];
+
+/** Map a v2 panel onto { content, design }. Everything is expressed in the same px as before (1920 wide). */
+export function migrateV2(raw) {
+    const kind = ['lower-third', 'text', 'bullets', 'image'].includes(raw.kind) ? raw.kind : 'lower-third';
+    const c = obj(raw.content);
+    const title = obj(c.title), subtitle = obj(c.subtitle), body = obj(c.body), lst = obj(c.list), image = obj(c.image), logo = obj(c.logo), divider = obj(c.divider);
+    const style = obj(raw.style), border = obj(style.border), margins = obj(raw.margins), layout = obj(raw.layout), anim = obj(raw.animation);
+
+    const content = {
+        title: kind === 'image' || title.display === false ? '' : title.text,
+        subtitle: kind === 'lower-third' && subtitle.display !== false ? subtitle.text : '',
+        body: kind === 'text' ? body.text : '',
+        items: kind === 'bullets' ? lst.items : [],
+        logo: kind === 'lower-third' && logo.display ? logo.source : '',
+        image: kind === 'image' ? image.source : '',
+        imageWidth: image.width,
+    };
+
+    const anchor = ANCHORS.includes(raw.position) ? raw.position : 'bottom-left';
+    const left = n(margins.left, 50), right = n(margins.right, 50), top = n(margins.top, 0), bottom = n(margins.bottom, 50);
+    const centred = anchor === 'center';
+    const offsetX = centred || anchor.endsWith('center') ? 0 : anchor.endsWith('left') ? left : -right;
+    const offsetY = centred || anchor.startsWith('middle') ? 0 : anchor.startsWith('top') ? top : -bottom;
+
+    let width = 'auto';
+    if (layout.width === 'wide') width = Math.min(100, Math.max(5, ((FRAME.width - (centred ? 0 : left + right)) / FRAME.width) * 100));
+    else if (layout.width === 'fixed') width = (n(layout.widthPx, 600) / FRAME.width) * 100;
+
+    const weight = n(border.weight, 0);
+    const hasDivider = kind === 'lower-third' && divider.display === true;
+    let shapeBorder = { width: 0, colour: '#00ff00', sides: 'none' };
+    if (weight > 0) shapeBorder = { width: weight, colour: border.colour, sides: 'all' };
+    else if (hasDivider) shapeBorder = { width: 5, colour: divider.background, sides: 'left' };
+
+    const bodyLike = kind === 'text' ? body : lst;
+    const design = {
+        layout: { kind: 'box', anchor, offsetX, offsetY, width, height: 0, safeMargin: 0, align: 'left', paddingX: n(style.padding, 12), paddingY: n(style.padding, 12) },
+        shape: { radius: n(style.radius, 0), corners: null, border: shapeBorder, shadow: kind !== 'image', clip: 'none' },
+        background: { type: 'solid', colour: kind === 'image' ? '#000000' : style.background, opacity: kind === 'image' ? 0 : style.opacity },
+        type: {
+            titleFont: 'sans', bodyFont: 'sans',
+            titleSize: n(title.size, 48), titleColour: title.colour,
+            subtitleSize: kind === 'lower-third' ? n(subtitle.size, 24) : n(bodyLike.size, 28),
+            subtitleColour: kind === 'lower-third' ? subtitle.colour : bodyLike.colour,
+            titleWeight: 700,
+        },
+        accent: hasDivider ? divider.background : border.colour,
+        animation: {
+            in: OLD_ANIM.includes(anim.in) ? anim.in : 'slide',
+            out: OLD_ANIM.includes(anim.out) ? (anim.out === anim.in ? 'mirror' : anim.out) : 'mirror',
+            duration: n(anim.duration, 500),
+            easing: 'ease',
+            stagger: 0,
+        },
+    };
+    return { id: raw.id, display: raw.display, autoHide: raw.autoHide, content, design };
 }
 
 export function normalizePanel(raw) {
-    const kind = raw && raw.kind in KINDS ? raw.kind : 'lower-third';
-    const base = defaultPanel(kind);
-    const panel = mergeDefaults(base, raw);
-    // margins default to non-null numbers, but null is a legal saved value
-    if (raw && raw.margins) {
-        for (const side of ['top', 'right', 'bottom', 'left']) {
-            const v = raw.margins[side];
-            panel.margins[side] = typeof v === 'number' && Number.isFinite(v) ? v : v === null ? null : base.margins[side];
-        }
-    }
-    if (!raw || typeof raw.id !== 'string' || !raw.id) panel.id = newId();
-    if (!POSITIONS.includes(panel.position)) panel.position = base.position;
-    if (!WIDTHS.includes(panel.layout.width)) panel.layout.width = 'auto';
-    if (!ANIMATIONS.includes(panel.animation.in)) panel.animation.in = 'slide';
-    if (!ANIMATIONS.includes(panel.animation.out)) panel.animation.out = 'slide';
-    panel.autoHide = Math.max(0, panel.autoHide);
-    panel.animation.duration = Math.min(5000, Math.max(0, panel.animation.duration));
-    panel.style.opacity = Math.min(100, Math.max(0, panel.style.opacity));
-    return panel;
+    const src = isLegacy(raw) ? migrateV2(raw) : raw && typeof raw === 'object' ? raw : {};
+    const content = normalizeContent(src.content);
+    const design = normalizeDesign(src.design);
+    const name = typeof src.name === 'string' && src.name.trim() ? src.name.trim().slice(0, 100) : deriveName(design, content);
+    return {
+        id: typeof src.id === 'string' && src.id ? src.id : newId(),
+        name,
+        display: src.display === true,
+        autoHide: num(src.autoHide, 0, 0, 86400),
+        content,
+        design,
+    };
 }
 
 export function normalizeState(raw) {
@@ -107,29 +168,39 @@ export function normalizeState(raw) {
         seen.add(p.id);
         return true;
     });
+    const seenDesigns = new Set();
+    const designs = (Array.isArray(raw.designs) ? raw.designs : []).slice(0, 200).map(normalizeLibraryEntry).filter((d) => {
+        if (seenDesigns.has(d.id)) return false;
+        seenDesigns.add(d.id);
+        return true;
+    });
     return {
         rev: typeof raw.rev === 'number' && Number.isFinite(raw.rev) ? raw.rev : 0,
         cue: Number.isInteger(raw.cue) && raw.cue >= 0 ? raw.cue : 0,
         panels,
+        designs,
     };
 }
 
 export function exportJson(state) {
-    return JSON.stringify({ app: 'obs-panels', version: 2, panels: state.panels }, null, 2);
+    return JSON.stringify({ app: 'obs-panels', version: 3, panels: state.panels, designs: state.designs || [] }, null, 2);
 }
 
-/** Parse an exported document (or a bare array of panels). Throws on invalid JSON. */
-export function parseImport(text) {
+/** Parse a backup document: { panels, designs } with fresh ids (and panels hidden). Throws on invalid JSON. */
+export function parseImportAll(text) {
     const data = JSON.parse(text);
-    const list = Array.isArray(data) ? data : data && data.panels;
-    if (!Array.isArray(list)) throw new Error('No panels found in the pasted JSON');
-    // give imported panels fresh ids so that they can never collide with existing ones
-    return list.map((p) => ({ ...normalizePanel(p), id: newId(), display: false }));
+    const panels = Array.isArray(data) ? data : data && data.panels;
+    const designs = data && !Array.isArray(data) && Array.isArray(data.designs) ? data.designs : [];
+    if (!Array.isArray(panels) && !designs.length) throw new Error('No panels found in the pasted JSON');
+    return {
+        panels: (Array.isArray(panels) ? panels : []).map((p) => ({ ...normalizePanel(p), id: newId(), display: false })),
+        designs: designs.map((d) => ({ ...normalizeLibraryEntry(d), id: newId() })),
+    };
 }
 
-export function backgroundCss(style) {
-    const hex = /^#([0-9a-f]{6})$/i.exec(style.background);
-    if (!hex) return style.background;
-    const n = parseInt(hex[1], 16);
-    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${style.opacity / 100})`;
+/** Panels only (kept for callers that don't care about the design library). */
+export function parseImport(text) {
+    const { panels } = parseImportAll(text);
+    if (!panels.length) throw new Error('No panels found in the pasted JSON');
+    return panels;
 }

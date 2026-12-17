@@ -1,67 +1,89 @@
 import './config.css';
-import { KINDS, defaultPanel, exportJson, newId, parseImport } from '../shared/model.js';
+import { cueAfter, nextCueIndex } from '../shared/cue.js';
+import { defaultPanel, newId, panelFromDesign } from '../shared/model.js';
 import { createStore } from '../shared/store.js';
-import { buildPanelCard } from './panelCard.js';
-import { button, confirmButton, h, select } from './ui.js';
+import { createCard } from './card.js';
+import { openBackup, openPresetPicker } from './sheets.js';
+import { button, h, icon } from './ui.js';
 
 const app = document.getElementById('app');
-const openIds = new Set();
-let newKind = 'lower-third';
+const LINK_TIMEOUT = 7000;
+const LINK_GRACE = 5000;
+const startedAt = Date.now();
 
-const listEl = h('div', { class: 'panels' });
-const errorEl = h('div', { class: 'error-banner alert alert-danger py-1 px-2', hidden: true });
-const linkEl = h('span', { class: 'link unknown' }, 'checking view…');
-const backupText = h('textarea', { rows: 8, class: 'form-control form-control-sm', placeholder: 'Exported JSON appears here. Paste JSON here and press Import to add panels.' });
-const backupMsg = h('span', { class: 'small text-secondary' });
+const ui = { selected: null, filter: 'all' };
+/** @type {Map<string, ReturnType<typeof createCard>>} */
+const cards = new Map();
+
+// ---- static chrome ----
+const linkPill = h('div', { class: 'link-pill', role: 'status' }, icon('warn'), 'View not responding');
+linkPill.hidden = true;
+const errorEl = h('div', { class: 'error-banner', role: 'alert', hidden: true });
+const liveInfo = h('div', { class: 'live-info' });
+const nextName = h('span', {});
+const cueBtn = h('button', { type: 'button', class: 'cue', onClick: cueNext }, h('span', { class: 'cue-text' }, h('span', { class: 'cue-label' }, 'NEXT CUE'), nextName), icon('play'));
+const clearBtn = button('Clear all', hideAll, 'clear');
+const listEl = h('div', { class: 'rundown' });
+const filterBtns = ['all', 'live'].map((f) => h('button', { type: 'button', class: 'seg', 'aria-pressed': String(f === ui.filter), onClick: () => { ui.filter = f; syncFilter(); renderAll(); } }, f === 'all' ? 'All' : 'Live'));
+
+function syncFilter() {
+    filterBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(['all', 'live'][i] === ui.filter)));
+}
+
+app.append(
+    h('div', { class: 'sticky-top' },
+        h('header', { class: 'top' }, h('div', { class: 'brand' }, icon('logo'), h('span', { class: 'brand-name' }, 'OBS Panels')), linkPill),
+        errorEl,
+        h('section', { class: 'onair' }, h('div', { class: 'section-head' }, h('span', { class: 'mono-label' }, 'ON AIR'), liveInfo), h('div', { class: 'cue-row' }, cueBtn, clearBtn))),
+    h('section', { class: 'rundown-head' }, h('span', { class: 'mono-label' }, 'RUNDOWN'), h('div', { class: 'segmented', role: 'group', 'aria-label': 'Filter' }, ...filterBtns)),
+    listEl,
+    h('footer', { class: 'foot' },
+        button('+ From preset', () => openPresetPicker(addPanel, store.state.designs, addDesignPanel), ''),
+        h('a', { class: 'btn', href: 'editor.html' }, 'Design editor'),
+        button('Import / export', () => openBackup({ getState: () => store.state, addPanels: (ps, ds = []) => store.update((s) => { s.panels.push(...ps); s.designs.push(...ds); }), clearAll: () => store.update((s) => { s.panels = []; s.cue = 0; }) }), '')),
+);
 
 function showError(message) {
     errorEl.textContent = message;
     errorEl.hidden = !message;
 }
 
+// ---- store ----
 const store = createStore('dock', {
-    onState(state, origin) {
-        if (origin === 'remote' && sameStructure(state)) syncLive(state);
-        else renderList();
+    onState() {
+        renderAll();
     },
     onError: showError,
 });
 
-let renderedIds = [];
-function sameStructure(state) {
-    return state.panels.length === renderedIds.length && state.panels.every((p, i) => p.id === renderedIds[i]);
-}
-
-/** Cheap refresh for remote changes that don't alter the list (e.g. an auto-hide timer fired). */
-function syncLive(state) {
-    for (const p of state.panels) {
-        const card = listEl.querySelector(`[data-id="${p.id}"]`);
-        if (!card) continue;
-        card.classList.toggle('live', p.display);
-        card.querySelector('.show-switch').checked = p.display;
-    }
-}
-
 const get = (id) => store.state.panels.find((p) => p.id === id);
+const indexOf = (id) => store.state.panels.findIndex((p) => p.id === id);
 
 const ctx = {
     get,
-    isOpen: (id) => openIds.has(id),
-    setOpen: (id, open) => (open ? openIds.add(id) : openIds.delete(id)),
+    indexOf,
+    count: () => store.state.panels.length,
     error: showError,
-    edit(id, mutator, { rerender = true } = {}) {
+    library: () => store.state.designs,
+    /** Tally: flip a panel; taking one live moves the cue to the panel after it. */
+    toggleLive(id) {
+        store.update((s) => {
+            const i = s.panels.findIndex((p) => p.id === id);
+            if (i < 0) return;
+            s.panels[i].display = !s.panels[i].display;
+            if (s.panels[i].display) s.cue = cueAfter(i, s.panels.length);
+        });
+    },
+    toggle(id) {
+        ui.selected = ui.selected === id ? null : id;
+        for (const [cid, card] of cards) card.setSelected(cid === ui.selected);
+    },
+    edit(id, mutator) {
         showError('');
-        store.update(
-            (s) => {
-                const p = s.panels.find((x) => x.id === id);
-                if (p) mutator(p);
-            },
-            { silent: true },
-        );
-        const p = get(id);
-        const card = listEl.querySelector(`[data-id="${id}"]`);
-        if (card && p) card.classList.toggle('live', p.display);
-        if (rerender) renderList();
+        store.update((s) => {
+            const p = s.panels.find((x) => x.id === id);
+            if (p) mutator(p);
+        });
     },
     act(action, id) {
         store.update((s) => {
@@ -71,28 +93,61 @@ const ctx = {
             else if (action === 'duplicate') {
                 const copy = structuredClone(s.panels[i]);
                 copy.id = newId();
+                copy.name = copy.name + ' copy';
                 copy.display = false;
                 s.panels.splice(i + 1, 0, copy);
-                openIds.add(copy.id);
+                ui.selected = copy.id;
             } else if (action === 'up' && i > 0) [s.panels[i - 1], s.panels[i]] = [s.panels[i], s.panels[i - 1]];
             else if (action === 'down' && i < s.panels.length - 1) [s.panels[i + 1], s.panels[i]] = [s.panels[i], s.panels[i + 1]];
         });
+        for (const [cid, card] of cards) card.setSelected(cid === ui.selected);
     },
 };
 
-function renderList() {
+// ---- rendering ----
+function renderAll() {
     const panels = store.state.panels;
-    renderedIds = panels.map((p) => p.id);
-    listEl.replaceChildren(
-        ...(panels.length ? panels.map((p, i) => buildPanelCard(p, i, panels.length, ctx)) : [h('p', { class: 'text-secondary text-center my-4' }, 'No panels yet. Add one below.')]),
-    );
+    const ids = new Set(panels.map((p) => p.id));
+    for (const [id, card] of cards) {
+        if (!ids.has(id)) {
+            card.el.remove();
+            cards.delete(id);
+        }
+    }
+    if (ui.selected && !ids.has(ui.selected)) ui.selected = null;
+
+    const shown = [];
+    panels.forEach((p, i) => {
+        let card = cards.get(p.id);
+        if (!card) {
+            card = createCard(p.id, ctx);
+            cards.set(p.id, card);
+            if (p.id === ui.selected) card.setSelected(true);
+        }
+        card.update(p, i);
+        if (ui.filter === 'all' || p.display) shown.push(card.el);
+    });
+    listEl.replaceChildren(...(shown.length ? shown : [h('p', { class: 'empty' }, panels.length ? 'Nothing is live.' : 'No panels yet. Add one with “+ From preset”.')]));
+
+    const live = panels.filter((p) => p.display).length;
+    liveInfo.textContent = `${live} of ${panels.length} live`;
+    const nextIdx = nextCueIndex(panels, store.state.cue);
+    nextName.textContent = nextIdx >= 0 ? panels[nextIdx].name : panels.length ? 'All live' : 'No panels';
+    cueBtn.disabled = nextIdx < 0;
+    clearBtn.disabled = live === 0;
 }
 
 // ---- toolbar actions ----
-function addPanel() {
-    const panel = defaultPanel(newKind);
-    openIds.add(panel.id);
+function addDesignPanel(entry) {
+    addPanel(null, panelFromDesign(entry));
+}
+
+function addPanel(presetId = 'classic', made = null) {
+    const panel = made || defaultPanel(presetId);
+    ui.selected = panel.id;
     store.update((s) => s.panels.push(panel));
+    for (const [cid, card] of cards) card.setSelected(cid === ui.selected);
+    cards.get(panel.id)?.el.scrollIntoView({ block: 'nearest' });
 }
 
 function hideAll() {
@@ -102,79 +157,23 @@ function hideAll() {
 /** Show the next panel in list order and hide all others (a simple cue list). */
 function cueNext() {
     store.update((s) => {
-        if (!s.panels.length) return;
-        const i = s.cue % s.panels.length;
+        const i = nextCueIndex(s.panels, s.cue);
+        if (i < 0) return;
         s.panels.forEach((p, idx) => (p.display = idx === i));
-        s.cue = (i + 1) % s.panels.length;
+        s.cue = cueAfter(i, s.panels.length);
     });
 }
 
-function doExport() {
-    backupText.value = exportJson(store.state);
-    backupText.select();
-    backupMsg.textContent = 'Copy this text to back it up.';
-}
-
-function doImport() {
-    try {
-        const panels = parseImport(backupText.value);
-        store.update((s) => s.panels.push(...panels));
-        backupMsg.textContent = `Imported ${panels.length} panel(s).`;
-    } catch (e) {
-        backupMsg.textContent = 'Import failed: ' + e.message;
-    }
-}
-
-function loadFile(e) {
-    const f = e.target.files[0];
-    if (f) f.text().then((t) => (backupText.value = t));
-}
-
-app.append(
-    h(
-        'div',
-        { class: 'toolbar' },
-        button('Next ▶', cueNext, 'btn-primary', { title: 'Show the next panel in the list and hide the others' }),
-        button('Hide all', hideAll, 'btn-outline-warning'),
-        button('Reload view', () => store.command('reload'), 'btn-outline-secondary', { title: 'Reload the browser source' }),
-        button('Debug', () => store.command('debug'), 'btn-outline-secondary', { title: 'Toggle a message log in the view' }),
-        linkEl,
-    ),
-    errorEl,
-    listEl,
-    h(
-        'div',
-        { class: 'toolbar mt-2' },
-        select('lower-third', KINDS, (v) => (newKind = v)),
-        button('Add panel', addPanel, 'btn-primary'),
-    ),
-    h(
-        'details',
-        { class: 'mt-3' },
-        h('summary', {}, 'Backup, import & reset'),
-        h('div', { class: 'mt-2' }, backupText, h('div', { class: 'toolbar mt-1' }, button('Export', doExport), button('Import', doImport), h('input', { type: 'file', accept: '.json,application/json', class: 'form-control form-control-sm w-auto', onChange: loadFile }), backupMsg)),
-        h('div', { class: 'mt-2' }, confirmButton('Delete all panels', 'Really delete everything?', () => store.update((s) => { s.panels = []; s.cue = 0; }))),
-    ),
-);
-
-// ---- link indicator ----
+// ---- link indicator: silent while the view answers, a red pill when it stops ----
 function updateLink() {
-    const age = Date.now() - store.link.lastPong;
-    if (store.link.lastPong && age < 6000) {
-        linkEl.className = 'link ok';
-        linkEl.textContent = 'view connected (' + [...store.link.via].join(' + ') + ')';
-        linkEl.title = '';
-    } else {
-        linkEl.className = 'link bad';
-        linkEl.textContent = 'no view detected';
-        linkEl.title = 'Add view.html as a Browser Source and load it from the same origin (same host, or same folder) as this dock.';
-    }
+    const now = Date.now();
+    const answering = store.link.lastPong && now - store.link.lastPong < LINK_TIMEOUT;
+    linkPill.hidden = answering || now - startedAt < LINK_GRACE;
 }
 setInterval(() => {
     store.ping();
-    setTimeout(updateLink, 700);
-}, 3000);
+    updateLink();
+}, 2000);
 
 store.start();
 store.ping();
-setTimeout(updateLink, 700);
