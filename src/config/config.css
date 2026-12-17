@@ -158,3 +158,17 @@ textarea.input { resize: vertical; min-height: 64px; }
 .fit-warn[hidden], .fit-note[hidden] { display: none; }
 .fit-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 10px; border: 1px solid #7f1d1d; background: #2a1215; color: #fecaca; border-radius: 8px; font-size: 12px; line-height: 1.4; }
 .fit-note svg { flex: none; margin-top: 1px; }
+
+/* design settings (paramfields.js): shared by the dock and the editor */
+.pctl { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pctl .unit { color: var(--muted); font-size: 12px; flex: none; }
+.pctl .inline .input[type='number'] { flex: 0 1 120px; }
+.pctl .check { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; color: #c5c9d3; }
+.pctl .colour { width: 44px; height: 36px; padding: 2px; background: var(--input); border: 1px solid var(--input-line); border-radius: 6px; }
+.field-msg { margin: 0; font-size: 11.5px; color: #ff9b9b; }
+.field-help { margin: 0; font-size: 11px; color: var(--muted); }
+.field-msg[hidden] { display: none; }
+.pctl [aria-invalid='true'] { border-color: var(--live-line); }
+.readout { display: block; margin-top: 2px; font-family: var(--mono); font-size: 11px; color: var(--amber); font-variant-numeric: tabular-nums; }
+.readout[hidden] { display: none; }
+.count { font-family: var(--mono); font-size: 14px; min-width: 3ch; font-variant-numeric: tabular-nums; }

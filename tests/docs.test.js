@@ -40,7 +40,7 @@ examples.forEach((block, i) => {
     const raw = JSON.parse(block); // every example is valid JSON
     test(`guide example ${i + 1} (${raw.name}) imports and normalises to itself`, () => {
         assert.equal(raw.format, 'obs-panels/design');
-        assert.equal(raw.version, 3);
+        assert.equal(raw.version, 4);
         const parsed = parseDesignFile(block);
         assert.equal(parsed.name, raw.name);
         assert.deepEqual(diff(raw.design, parsed.design), []);

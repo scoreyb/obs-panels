@@ -1,6 +1,6 @@
 import './config.css';
 import { cueAfter, nextCueIndex } from '../shared/cue.js';
-import { defaultPanel, newId, panelFromDesign } from '../shared/model.js';
+import { defaultPanel, newId, panelFromDesign, setDisplay } from '../shared/model.js';
 import { createStore } from '../shared/store.js';
 import { createCard } from './card.js';
 import { openBackup, openPresetPicker } from './sheets.js';
@@ -70,7 +70,7 @@ const ctx = {
         store.update((s) => {
             const i = s.panels.findIndex((p) => p.id === id);
             if (i < 0) return;
-            s.panels[i].display = !s.panels[i].display;
+            setDisplay(s.panels[i], !s.panels[i].display);
             if (s.panels[i].display) s.cue = cueAfter(i, s.panels.length);
         });
     },
@@ -95,6 +95,8 @@ const ctx = {
                 copy.id = newId();
                 copy.name = copy.name + ' copy';
                 copy.display = false;
+                copy.shownAt = null;
+                copy.toolState = {};
                 s.panels.splice(i + 1, 0, copy);
                 ui.selected = copy.id;
             } else if (action === 'up' && i > 0) [s.panels[i - 1], s.panels[i]] = [s.panels[i], s.panels[i - 1]];
@@ -151,7 +153,7 @@ function addPanel(presetId = 'classic', made = null) {
 }
 
 function hideAll() {
-    store.update((s) => s.panels.forEach((p) => (p.display = false)));
+    store.update((s) => s.panels.forEach((p) => setDisplay(p, false)));
 }
 
 /** Show the next panel in list order and hide all others (a simple cue list). */
@@ -159,7 +161,7 @@ function cueNext() {
     store.update((s) => {
         const i = nextCueIndex(s.panels, s.cue);
         if (i < 0) return;
-        s.panels.forEach((p, idx) => (p.display = idx === i));
+        s.panels.forEach((p, idx) => setDisplay(p, idx === i));
         s.cue = cueAfter(i, s.panels.length);
     });
 }
@@ -174,6 +176,10 @@ setInterval(() => {
     store.ping();
     updateLink();
 }, 2000);
+// live readouts (countdowns) on the cards
+setInterval(() => {
+    for (const [id, card] of cards) card.tick(get(id));
+}, 500);
 
 store.start();
 store.ping();

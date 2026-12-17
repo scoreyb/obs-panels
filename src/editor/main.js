@@ -1,7 +1,7 @@
 import './editor.css';
 import { normalizeDesign } from '../shared/design.js';
 import { exportDesignFile, libraryEntryFromFile, parseDesignFile } from '../shared/designfile.js';
-import { newId, normalizeContent, normalizeLibraryEntry } from '../shared/model.js';
+import { newId, normalizeContent, normalizeContentFor, normalizeLibraryEntry } from '../shared/model.js';
 import { GENERIC_SAMPLE, applyDesign, applyPreset, getPreset, reconcilePresetId } from '../shared/presets.js';
 import { createStore } from '../shared/store.js';
 import { button, h, sheet } from '../config/ui.js';
@@ -36,6 +36,8 @@ let dirty = false;
 let live = false;
 let libraryId = null;
 let liveTimer = null;
+// content the editor changed (title, subtitle, body, param:<id>): only these are copied to the panel, so edits made in the dock meanwhile survive
+const editedContent = new Set();
 
 const autoHide = () => (panelId && (store.state.panels.find((p) => p.id === panelId) || {}).autoHide) || 0;
 // Stress test: long text in the preview only. It is never part of the draft, so it is never saved or pushed.
@@ -52,7 +54,9 @@ function stressContent() {
         label: c.label || 'LIVE',
     };
 }
-const panelObject = () => ({ id: 'draft', name: draft.name, display: true, autoHide: autoHide(), design: draft.design, content: stress ? stressContent() : draft.content });
+// tools (a countdown...) count from the last time the preview was played
+let previewAt = Date.now();
+const panelObject = () => ({ id: 'draft', name: draft.name, display: true, autoHide: autoHide(), shownAt: previewAt, toolState: {}, design: draft.design, content: stress ? stressContent() : draft.content });
 
 // ---- chrome ----
 const errorEl = h('div', { class: 'error-banner', role: 'alert', hidden: true });
@@ -100,6 +104,8 @@ const inspector = createInspector({
         keys.reduce((o, k) => o[k], d)[last] = value;
     }, opts),
     mutate: (fn, opts) => mutate(fn, opts),
+    content: () => draft.content,
+    mutateContent: (fn) => mutateContent(fn),
     error: showError,
 });
 
@@ -110,15 +116,34 @@ function mutate(fn, { replay = false } = {}) {
     commit({ replay });
 }
 
+/** Change the draft's sample content (title, subtitle, lines, field values), remembering what was edited here. */
+function mutateContent(fn) {
+    showError('');
+    const before = structuredClone(draft.content);
+    fn(draft.content);
+    const after = normalizeContentFor(draft.design, draft.content);
+    for (const k of ['title', 'subtitle', 'body']) if (before[k] !== after[k]) editedContent.add(k);
+    for (const id of new Set([...Object.keys(before.params), ...Object.keys(after.params)])) if (JSON.stringify(before.params[id]) !== JSON.stringify(after.params[id])) editedContent.add('param:' + id);
+    commit();
+}
+
+/** Play the entrance again and restart the tools' clocks. */
+function replayPreview() {
+    previewAt = Date.now();
+    stage.render(panelObject());
+    stage.replay();
+}
+
 function commit({ replay = false } = {}) {
     draft.design = reconcilePresetId(normalizeDesign(draft.design));
+    draft.content = normalizeContentFor(draft.design, draft.content);
     dirty = true;
     refreshStatus();
     stage.render(panelObject());
     timeline.update(draft.design, draft.content, autoHide());
     inspector.sync();
     rail && rail.refresh();
-    if (replay) stage.replay();
+    if (replay) replayPreview();
     if (live && panelId) {
         clearTimeout(liveTimer);
         liveTimer = setTimeout(pushToPanel, 80, false);
@@ -133,6 +158,14 @@ function pushToPanel(withName) {
     store.update((s) => {
         const p = s.panels.find((x) => x.id === panelId);
         p.design = structuredClone(draft.design);
+        p.content.params = p.content.params || {};
+        for (const k of editedContent) {
+            if (k.startsWith('param:')) {
+                const id = k.slice(6);
+                if (id in draft.content.params) p.content.params[id] = structuredClone(draft.content.params[id]);
+                else delete p.content.params[id];
+            } else p.content[k] = draft.content[k];
+        }
         if (withName) p.name = draft.name.trim() || p.name;
     });
     return true;
@@ -205,7 +238,7 @@ function importSheet() {
     }, 'btn-small btn-amber')), msg);
 }
 
-function replaceDesign(design, sample, preset) {
+function replaceDesign(design, sample, preset, name = preset && preset.name) {
     // content is kept when editing a panel; a new design adopts the sample content
     const tmp = { design: draft.design, content: draft.content };
     if (!panelId) tmp.content = {};
@@ -213,7 +246,7 @@ function replaceDesign(design, sample, preset) {
     else applyDesign(tmp, design, sample);
     draft.design = tmp.design;
     draft.content = normalizeContent(tmp.content);
-    if (!panelId && !dirtyName && preset) nameInput.value = draft.name = preset.name;
+    if (!panelId && !dirtyName && name) nameInput.value = draft.name = name;
     commit({ replay: true });
 }
 let dirtyName = false;
@@ -223,7 +256,7 @@ const rail = createRail({
     draft: () => draft,
     library: () => store.state.designs,
     pickPreset: (p) => replaceDesign(p.design, p.sampleContent, p),
-    pickEntry: (e) => replaceDesign(e.design, e.sampleContent || GENERIC_SAMPLE, null),
+    pickEntry: (e) => replaceDesign(e.design, e.sampleContent || GENERIC_SAMPLE, null, e.name),
     deleteEntry: (id) => store.update((s) => { s.designs = s.designs.filter((d) => d.id !== id); }),
     importFile: importSheet,
     openLayer: (sec) => inspector.open(sec),
@@ -241,7 +274,7 @@ const header = h('header', { class: 'ehead' },
     h('div', { class: 'title-block' }, h('label', { class: 'mono-label', for: 'design-name' }, 'DESIGN'), nameInput),
     statusEl,
     h('div', { class: 'head-actions' },
-        button('▶ Preview in', () => stage.replay(), 'btn-small'),
+        button('▶ Preview in', () => replayPreview(), 'btn-small'),
         button('Preview out', () => stage.out(), 'btn-small'),
         button('Export .obspanel', exportSheet, 'btn-small'),
         button('Save as preset', () => { saveAsRow.hidden = false; saveAsInput.value = draft.name; saveAsInput.focus(); saveAsInput.select(); }, 'btn-small'),
@@ -275,4 +308,4 @@ stage.render(panelObject());
 timeline.update(draft.design, draft.content, autoHide());
 inspector.sync();
 rail.refresh();
-requestAnimationFrame(() => stage.replay());
+requestAnimationFrame(() => replayPreview());

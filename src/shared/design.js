@@ -2,6 +2,11 @@
 // Pure functions, no DOM. normalizeDesign() fills defaults, validates enums and clamps numbers.
 
 import { guardSvg } from './svg.js';
+import { colourOr, isObj, num } from './validate.js';
+import { normalizeParams } from './params.js';
+import { normalizeTools } from '../tools/index.js';
+
+export { colourOr, num };
 
 export const ANCHORS = ['top-left', 'top-center', 'top-right', 'middle-left', 'center', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right'];
 export const LAYOUT_KINDS = ['box', 'ticker', 'badge', 'fullframe'];
@@ -47,22 +52,15 @@ export const BASE_DESIGN = {
     },
     accent: '#f5b947',
     animation: { in: 'slide', out: 'mirror', duration: 600, easing: 'expo-out', stagger: 80, loop: false, tickerSpeed: 120 },
+    params: [], // settings the design declares beyond title/body; see params.js
+    tools: [], // built-in tool instances (countdown, clock...); see tools/index.js
 };
 
 export const MAX_IMAGE_LENGTH = 12_000_000;
 
 // ---- small validators ----
-const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-export function num(v, def, min, max) {
-    const n = typeof v === 'number' && Number.isFinite(v) ? v : def;
-    return Math.min(max, Math.max(min, n));
-}
 const oneOf = (v, list, def) => (list.includes(v) ? v : def);
 const bool = (v, def) => (typeof v === 'boolean' ? v : def);
-const COLOUR = /^(#[0-9a-f]{3,8}|transparent|[a-z]{3,24}|(?:rgb|hsl)a?\([0-9a-z.,%\s\/+-]{1,60}\))$/i;
-export function colourOr(v, def) {
-    return typeof v === 'string' && COLOUR.test(v.trim()) ? v.trim() : def;
-}
 
 /** Image sources: data URLs of images, http(s) URLs or relative paths. Never javascript: and friends. */
 export function imageOr(v, def = '') {
@@ -88,6 +86,7 @@ export function normalizeDesign(raw) {
     const b = isObj(r.background) ? r.background : {};
     const t = isObj(r.type) ? r.type : {};
     const a = isObj(r.animation) ? r.animation : {};
+    const params = normalizeParams(r.params);
 
     const corners = Array.isArray(s.corners) && s.corners.length === 4 && s.corners.every((x) => typeof x === 'number' && Number.isFinite(x)) ? s.corners.map((x) => num(x, 0, 0, MAX_RADIUS)) : null;
 
@@ -159,6 +158,8 @@ export function normalizeDesign(raw) {
             loop: bool(a.loop, B.animation.loop),
             tickerSpeed: num(a.tickerSpeed, B.animation.tickerSpeed, 20, 600),
         },
+        params,
+        tools: normalizeTools(r.tools, params.map((p) => p.id)),
     };
 }
 

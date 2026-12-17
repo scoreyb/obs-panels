@@ -6,6 +6,8 @@ import './panels.css';
 import { FONTS, FRAME, effectiveMaxHeight, resolveOverflow, withAlpha } from '../shared/design.js';
 import { ensureFit, markUnfitted } from './fit.js';
 import { sanitizeSvg } from './sanitizeSvg.js';
+import { hasTokens, renderTemplate } from '../shared/template.js';
+import { createToolset } from '../tools/runtime.js';
 import { prefixSvgIds, sliceCells, svgViewBox } from '../shared/slice.js';
 
 export { measureOverflow, fitPanel } from './fit.js';
@@ -125,17 +127,19 @@ function blobShape(d) {
     return svg;
 }
 
-function badgeSvg(d, label) {
+function badgeSvg(d, B, template) {
     const id = 'ring' + ++idCounter;
     const svg = svgEl('svg', { viewBox: '0 0 100 100', class: 'badge-svg', 'aria-hidden': 'true' });
     const defs = svgEl('defs');
     defs.append(svgEl('path', { id, d: 'M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1 -76 0' }));
     const g = svgEl('g', { class: 'a-spin' });
-    const unit = (label || ' ').toUpperCase() + ' · ';
-    const reps = Math.max(1, Math.round(236 / (unit.length * 7.2)));
+    const ring = (label) => {
+        const unit = (label || ' ').toUpperCase() + ' · ';
+        return unit.repeat(Math.max(1, Math.round(236 / (unit.length * 7.2))));
+    };
     const t = svgEl('text', { 'font-family': FONTS[d.type.bodyFont].stack, 'font-size': 8.4, 'font-weight': 500, fill: d.background.colour2, 'letter-spacing': 2 });
     const path = svgEl('textPath', { href: '#' + id, textLength: 236, lengthAdjust: 'spacing' });
-    path.textContent = unit.repeat(reps);
+    B.set(path, template, ring);
     t.append(path);
     g.append(t);
     svg.append(
@@ -145,6 +149,78 @@ function badgeSvg(d, label) {
         svgEl('circle', { cx: 50, cy: 50, r: 27, fill: d.background.colour2 }),
     );
     return svg;
+}
+
+// ---- text bindings ----
+// Panel text may hold {placeholders}. The binder resolves them while building and remembers every text node that
+// has one, so values that change (a clock ticking) update those nodes in place with updateBindings().
+
+/** What a text's width depends on once digits are told apart from nothing: digits are tabular, so only this changes the layout. */
+const shapeOf = (text) => text.replace(/\d/g, '0');
+
+function makeBinder(lookup) {
+    return {
+        list: [],
+        /** A template as plain text (not tracked). */
+        str: (template) => renderTemplate(template, lookup),
+        /** Set a node's text from a template (textContent only) and track it when it has placeholders. `map` post-processes the text. */
+        set(node, template, map = (t) => t) {
+            node.textContent = map(renderTemplate(template, lookup));
+            if (hasTokens(template)) this.list.push({ node, template, map, shape: shapeOf(node.textContent) });
+            return node;
+        },
+    };
+}
+
+/**
+ * Re-resolve every bound text node with a new lookup (name -> value, see renderTemplate). The box is measured again
+ * only when the shape of some text changed (not when digits merely tick), so a running clock does not refit each second.
+ */
+export function updateBindings(root, lookup) {
+    let changed = false;
+    let reshaped = false;
+    for (const b of root._bindings || []) {
+        const text = b.map(renderTemplate(b.template, lookup));
+        if (b.node.textContent === text) continue;
+        b.node.textContent = text;
+        changed = true;
+        const shape = shapeOf(text);
+        if (shape !== b.shape) {
+            b.shape = shape;
+            reshaped = true;
+        }
+    }
+    if (reshaped) {
+        root._needsFit = true;
+        ensureFit(root);
+    }
+    return changed;
+}
+
+// ---- ticking ----
+// One timer for every panel on the page whose design has tools that change with time. It runs only while one of
+// them is on screen, and each tick updates their bound text in place.
+
+const tickRoots = new Set();
+let tickTimer = null;
+
+function tick() {
+    let visible = 0;
+    for (const root of tickRoots) {
+        if (!root.isConnected) tickRoots.delete(root);
+        else if (root.style.display !== 'none') {
+            visible++;
+            updateBindings(root, root._toolset.lookup);
+        }
+    }
+    if (!visible) stopTicker();
+}
+function stopTicker() {
+    clearInterval(tickTimer);
+    tickTimer = null;
+}
+function wake() {
+    if (tickRoots.size && !tickTimer) tickTimer = setInterval(tick, 250);
 }
 
 // ---- building ----
@@ -173,26 +249,27 @@ function subtitleStyle(e, T) {
     });
 }
 
-function layer(className, text, style) {
-    const e = el('div', 'layer ' + className, text);
+function layer(className, binder, template, style) {
+    const e = el('div', 'layer ' + className);
+    if (template !== undefined) binder.set(e, template);
     style(e);
     return e;
 }
 
-function buildText(panel) {
+function buildText(panel, B) {
     const { type: T } = panel.design;
     const c = panel.content;
     const text = el('div', 'text');
     const layers = [];
-    if (c.title) layers.push(layer('title', c.title, (e) => titleStyle(e, T)));
-    if (c.subtitle) layers.push(layer('subtitle', c.subtitle, (e) => subtitleStyle(e, T)));
-    if (c.body) layers.push(layer('body', c.body, (e) => subtitleStyle(e, T)));
+    if (c.title) layers.push(layer('title', B, c.title, (e) => titleStyle(e, T)));
+    if (c.subtitle) layers.push(layer('subtitle', B, c.subtitle, (e) => subtitleStyle(e, T)));
+    if (c.body) layers.push(layer('body', B, c.body, (e) => subtitleStyle(e, T)));
     if (c.items.length) {
-        const ul = layer('list', undefined, (e) => subtitleStyle(e, T));
+        const ul = layer('list', B, undefined, (e) => subtitleStyle(e, T));
         ul.className = 'layer list';
         const real = el('ul', 'list-inner');
         real.style.cssText = 'margin:0;padding:0 0 0 1.2em';
-        for (const item of c.items) real.append(el('li', '', item));
+        for (const item of c.items) real.append(B.set(el('li'), item));
         ul.append(real);
         layers.push(ul);
     }
@@ -200,12 +277,12 @@ function buildText(panel) {
     return text;
 }
 
-function buildTicker(panel, p) {
+function buildTicker(panel, p, B) {
     const d = panel.design;
     const { type: T, animation: A } = d;
     const c = panel.content;
     if (c.label) {
-        const label = el('div', 'ticker-label', c.label);
+        const label = B.set(el('div', 'ticker-label'), c.label);
         titleStyle(label, T);
         label.style.background = d.accent;
         label.style.padding = `0 ${Math.round(T.titleSize * 0.7)}px`;
@@ -213,11 +290,12 @@ function buildTicker(panel, p) {
     }
     const scroll = el('div', 'ticker-scroll');
     const items = c.tickerItems.filter((t) => t.trim() !== '');
+    const shown = items.map((t) => B.str(t));
     const size = T.subtitleSize;
     const gap = Math.round(size * 3);
     // estimate the width of one pass so that each half of the track is wider than the frame:
     // the track is two identical halves and scrolls by exactly one half, so the loop is seamless
-    const estimate = items.reduce((sum, t) => sum + t.length * size * 0.5 + gap, Math.round(size * 1.5)) || 1;
+    const estimate = shown.reduce((sum, t) => sum + t.length * size * 0.5 + gap, Math.round(size * 1.5)) || 1;
     const reps = Math.max(1, Math.ceil((FRAME.width + 400) / estimate));
     const track = el('div', 'ticker-track');
     for (let half = 0; half < 2; half++) {
@@ -226,7 +304,7 @@ function buildTicker(panel, p) {
         group.style.paddingLeft = Math.round(size * 1.5) + 'px';
         for (let r = 0; r < reps; r++) {
             for (const t of items) {
-                const s = el('span', 'ticker-item', t);
+                const s = B.set(el('span', 'ticker-item'), t);
                 subtitleStyle(s, T);
                 s.style.marginRight = gap + 'px';
                 group.append(s);
@@ -239,10 +317,10 @@ function buildTicker(panel, p) {
     p.append(scroll);
 }
 
-function buildBadge(panel, p) {
+function buildBadge(panel, p, B) {
     const d = panel.design;
     const c = panel.content;
-    p.append(badgeSvg(d, c.label));
+    p.append(badgeSvg(d, B, c.label));
     const centre = el('div', 'badge-centre');
     if (c.logo) {
         const img = el('img');
@@ -250,7 +328,7 @@ function buildBadge(panel, p) {
         img.alt = '';
         centre.append(img);
     } else if (c.title) {
-        const t = el('div', '', c.title);
+        const t = B.set(el('div'), c.title);
         titleStyle(t, d.type);
         centre.append(t);
     }
@@ -266,6 +344,8 @@ function anchorParts(anchor) {
 }
 
 function build(root, panel) {
+    const T = makeBinder(root._toolset.lookup);
+    root._bindings = T.list;
     const d = panel.design;
     const { layout: L, shape: S, background: B, animation: A } = d;
     const c = panel.content;
@@ -383,9 +463,9 @@ function build(root, panel) {
     if (L.kind !== 'ticker' && L.kind !== 'badge') p.append(bg);
 
     if (L.kind === 'ticker') {
-        buildTicker(panel, p);
+        buildTicker(panel, p, T);
     } else if (L.kind === 'badge') {
-        buildBadge(panel, p);
+        buildBadge(panel, p, T);
     } else {
         const pad = (v, s) => px(v + s);
         const content = el('div', 'content');
@@ -398,7 +478,7 @@ function build(root, panel) {
             alignItems: FLEX[L.align],
             justifyContent: L.valign === 'top' ? FLEX[L.valign] : 'safe ' + FLEX[L.valign],
         });
-        const text = buildText(panel);
+        const text = buildText(panel, T);
         text.style.alignItems = FLEX[L.align];
         if (c.logo) {
             const img = el('img', 'logo');
@@ -428,14 +508,22 @@ export function createPanelElement() {
 }
 
 /** Apply content and design to a panel's container. Only rebuilds when something changed. */
-export function applyPanel(root, panel, zIndex, { scroll = true } = {}) {
-    const sig = JSON.stringify([panel.design, panel.content]);
+export function applyPanel(root, panel, zIndex, { scroll = true, tick: ticking = true } = {}) {
+    const sig = JSON.stringify([panel.design, panel.content, panel.shownAt, panel.toolState]);
     root._panel = panel;
     root._scroll = scroll;
     if (root._sig !== sig) {
         root._sig = sig;
+        // tools measure time from when the panel was shown; a panel never shown starts counting when first drawn
+        root._firstSeen = root._firstSeen || Date.now();
+        if (root._toolset) root._toolset.stop();
+        root._toolset = createToolset(panel.design, panel, { shownAt: typeof panel.shownAt === 'number' ? panel.shownAt : root._firstSeen });
+        root._toolset.start();
         build(root, panel);
         root._needsFit = true;
+        tickRoots.delete(root);
+        if (ticking && root._toolset.needsTick) tickRoots.add(root);
+        wake();
     }
     root.style.zIndex = String(zIndex);
     ensureFit(root);
@@ -510,6 +598,10 @@ export function playPanel(root, panel, entering, animate = true) {
     if (entering) {
         root.style.display = '';
         root._panel = panel;
+        if (root._toolset && tickRoots.has(root)) {
+            updateBindings(root, root._toolset.lookup);
+            wake();
+        }
         ensureFit(root);
     }
     const p = root.firstElementChild;
@@ -551,6 +643,8 @@ export function playPanel(root, panel, entering, animate = true) {
 
 /** Immediately remove any running animation and timer (when a panel is deleted). */
 export function disposePanel(root) {
+    tickRoots.delete(root);
+    if (root._toolset) root._toolset.stop();
     if (root._anims) root._anims.forEach((a) => a.cancel());
     clearTimeout(root._timer);
 }

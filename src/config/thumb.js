@@ -25,7 +25,7 @@ export function updateThumb(wrap, panel) {
     const copy = structuredClone(panel);
     copy.design.animation.loop = false;
     wrap._slot.style.display = '';
-    applyPanel(wrap._slot, copy, 1, { scroll: false });
+    applyPanel(wrap._slot, copy, 1, { scroll: false, tick: false });
     wrap._stage.style.background = BACKDROPS[panel.design.presetId] || BACKDROPS.neutral;
     return wrap._slot._fit || null;
 }

@@ -86,7 +86,8 @@
 .panel.clip-ribbon .text { display: contents; }
 
 /* text fitting (see fit.js) */
-.panel .layer { overflow-wrap: anywhere; }
+.panel .layer { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.panel .ticker-item, .panel .ticker-label, .panel .badge-centre { font-variant-numeric: tabular-nums; }
 .panel .layer[hidden] { display: none; }
 .panel.wrap .layer { white-space: pre-wrap; overflow-wrap: anywhere; }
 .panel.wrap .body { white-space: pre-line; }

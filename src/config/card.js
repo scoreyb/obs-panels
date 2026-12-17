@@ -4,6 +4,11 @@ import { applyDesign, applyPreset, PRESETS, samplePanel } from '../shared/preset
 import { fileToDataUrl } from './image.js';
 import { button, confirmButton, field, h, svg, textArea, textInput } from './ui.js';
 import { createThumb, updateThumb } from './thumb.js';
+import { paramControl } from './paramfields.js';
+import { paramValues, templateLookup } from '../shared/params.js';
+import { formatValue } from '../shared/template.js';
+import { getTool, resolveToolConfig } from '../tools/index.js';
+import { createToolset } from '../tools/runtime.js';
 
 const designChip = (label, thumb, pressed, onClick) =>
     h('button', { type: 'button', class: 'chip', title: label, 'aria-label': 'Look: ' + label, 'aria-pressed': String(pressed), onClick }, thumb, h('span', {}, label));
@@ -56,7 +61,8 @@ export function createCard(id, ctx) {
     const thumb = createThumb(first);
     const nameEl = h('span', { class: 'name' });
     const metaEl = h('span', { class: 'meta' });
-    const main = h('button', { type: 'button', class: 'card-main', 'aria-expanded': 'false', onClick: () => ctx.toggle(id) }, nameEl, metaEl);
+    const readout = h('span', { class: 'readout', role: 'timer', hidden: true });
+    const main = h('button', { type: 'button', class: 'card-main', 'aria-expanded': 'false', onClick: () => ctx.toggle(id) }, nameEl, metaEl, readout);
     const warn = h('span', { class: 'fit-warn', role: 'img', 'aria-label': WARN, title: WARN, hidden: true }, warnIcon());
     const tally = h('button', { type: 'button', class: 'tally', 'aria-pressed': 'false', onClick: () => ctx.toggleLive(id) });
     const host = h('div', { class: 'card-body-host' });
@@ -64,6 +70,7 @@ export function createCard(id, ctx) {
     let selected = false;
     let fit = null;
     let note = null;
+    let bodySig = null; // the design's params as last built into the body
     function showFit() {
         const bad = !!fit && fit.overflow && fit.cut; // shrunk or scrolling text still reads fine: only cut-off text is a problem
         warn.hidden = !bad;
@@ -77,6 +84,25 @@ export function createCard(id, ctx) {
         showFit();
     });
 
+    // a countdown's time left, for a live panel (the dock ticks this twice a second)
+    let toolsSig = '';
+    let toolset = null;
+    function tick(panel) {
+        const cd = panel && panel.display && panel.design.tools.find((t) => t.kind === 'countdown');
+        if (!cd) {
+            readout.hidden = true;
+            return;
+        }
+        const sig = JSON.stringify([panel.design.tools, panel.design.params, panel.content.params, panel.shownAt]);
+        if (sig !== toolsSig) {
+            toolsSig = sig;
+            toolset = createToolset(panel.design, panel, { shownAt: typeof panel.shownAt === 'number' ? panel.shownAt : Date.now() });
+        }
+        const v = toolset.values();
+        readout.textContent = v[cd.id + '.done'] ? 'Done' : formatValue(v[cd.id + '.remaining'], 'time') + ' left';
+        readout.hidden = false;
+    }
+
     function update(panel, index) {
         num.textContent = String(index + 1).padStart(2, '0');
         nameEl.textContent = panel.name;
@@ -87,6 +113,9 @@ export function createCard(id, ctx) {
         el.classList.toggle('live', panel.display);
         fit = updateThumb(thumb, panel);
         showFit();
+        tick(panel);
+        // the design's settings changed (edited in the design editor): rebuild the Settings fields
+        if (selected && bodySig !== null && bodySig !== JSON.stringify([panel.design.params, panel.design.tools])) rebuild();
     }
 
     function buildBody() {
@@ -95,6 +124,7 @@ export function createCard(id, ctx) {
         const d = panel.design;
         const set = (fn) => ctx.edit(id, fn);
         const uid = (n) => `${id}-${n}`;
+        bodySig = JSON.stringify([d.params, d.tools]);
         const custom = d.presetId === null;
         note = h('p', { class: 'fit-note', role: 'status', hidden: true }, warnIcon(), h('span', {}));
         const fields = [field('Name', textInput(uid('name'), panel.name, (v) => set((p) => (p.name = v.trim() || p.name))), uid('name'))];
@@ -137,6 +167,40 @@ export function createCard(id, ctx) {
             if (c.image || custom) fields.push(imageField(uid('image'), 'Image', c.image, (v) => set((p) => (p.content.image = v)), ctx));
         }
 
+        // settings declared by the design (design.params); values live on the panel
+        if (d.params.length) {
+            const values = paramValues(d, panel);
+            fields.push(h('h3', { class: 'sub-head' }, 'Settings'));
+            for (const prm of d.params) {
+                const cid = uid('param-' + prm.id);
+                fields.push(field(prm.label, paramControl(prm, values[prm.id], (v) => set((p) => { p.content.params = { ...(p.content.params || {}), [prm.id]: v }; }), cid), cid));
+            }
+        }
+
+        // counters: buttons for each counter tool in the design; the count is kept on the panel
+        const counters = d.tools.filter((t) => t.kind === 'counter');
+        if (counters.length) {
+            fields.push(h('h3', { class: 'sub-head' }, 'Counters'));
+            for (const t of counters) {
+                const mod = getTool('counter');
+                const shown = h('output', { class: 'count', 'aria-live': 'polite' });
+                const cur = () => {
+                    const p = ctx.get(id);
+                    return createToolset(p.design, p, {}).values()[t.id + '.count'];
+                };
+                shown.textContent = formatValue(cur());
+                const btns = mod.actions.map(([action, label]) => h('button', { type: 'button', class: 'btn btn-small', 'aria-label': `${label} ${t.id}`, onClick: () => {
+                    set((p) => {
+                        const cfg = resolveToolConfig(mod, t, templateLookup(p.design, p));
+                        const state = (p.toolState || {})[t.id] || {};
+                        p.toolState = { ...(p.toolState || {}), [t.id]: mod.act(action, cfg, state) };
+                    });
+                    shown.textContent = formatValue(cur());
+                } }, label));
+                fields.push(h('div', { class: 'field' }, h('span', { class: 'label' }, t.id), h('div', { class: 'inline' }, ...btns, shown)));
+            }
+        }
+
         // auto-hide
         const sync = (secs) => hideBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.secs) === secs)));
         const hideBtns = AUTO_HIDE.map(([secs, label]) =>
@@ -174,5 +238,5 @@ export function createCard(id, ctx) {
     }
 
     update(first, ctx.indexOf(id));
-    return { el, update, setSelected, rebuild };
+    return { el, update, setSelected, rebuild, tick };
 }
