@@ -48,8 +48,10 @@ const props = withDefaults(
         place?: { x: number; y: number } | null;
         /** hiding keeps the panel laid out (invisible) instead of removing it, so panels attached to it can be positioned */
         keepLayout?: boolean;
+        /** on air as far as the view is concerned (a group's choreography holds it back until the right moment); absent: whatever panel.display says */
+        air?: boolean;
     }>(),
-    { zIndex: 1, scroll: true, ticking: true, animate: true, static: false, forceState: null, place: undefined, keepLayout: false },
+    { zIndex: 1, scroll: true, ticking: true, animate: true, static: false, forceState: null, place: undefined, keepLayout: false, air: undefined },
 );
 const emit = defineEmits<{ fit: [result: NonNullable<PanelFitter['result']>]; built: []; ticker: [entries: { id: string; text: string }[]] }>();
 
@@ -179,9 +181,10 @@ const slotStyle = computed(() => {
 let player: PanelPlayer | null = null;
 let shown = false;
 
+let lastPlay: Promise<void> = Promise.resolve();
 function play(entering: boolean, animate = props.animate) {
     shown = entering;
-    player!.play(props.panel, entering, animate);
+    lastPlay = player!.play(props.panel, entering, animate);
 }
 
 /** what has to happen once a freshly built PanelBox is in the DOM */
@@ -220,7 +223,7 @@ onMounted(() => {
 onUpdated(afterBuild);
 
 /** on screen: always when static, else when the panel is on air and no state hides it */
-const wanted = () => props.static || (props.panel.display && !hidden.value);
+const wanted = () => props.static || ((props.air ?? props.panel.display) && !hidden.value);
 watch(wanted, (on) => {
     if (on === shown) return;
     play(on);
@@ -237,6 +240,8 @@ onBeforeUnmount(() => {
 });
 
 defineExpose({
+    /** resolves when the show or hide that is playing has finished */
+    settled: () => lastPlay,
     /** show or hide with the designed animation */
     play,
     /** measure the text again now */
