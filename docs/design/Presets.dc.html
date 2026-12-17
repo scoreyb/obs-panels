@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OBS Panels — preset library</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=JetBrains+Mono:wght@500&amp;family=Bebas+Neue&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#f5b947}a:hover{color:#ffd486}
+@keyframes dash{to{stroke-dashoffset:-320}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes tick{to{transform:translateX(-50%)}}
+@keyframes glow{50%{opacity:.45}}
+@keyframes morph{50%{d:path("M30 20C90 -10 330 0 370 30C410 60 390 130 330 140C250 152 80 150 35 125C-5 100 -20 45 30 20Z")}}
+.a-dash{animation:dash 4s linear infinite}.a-spin{animation:spin 14s linear infinite;transform-origin:50% 50%}
+.a-tick{animation:tick 18s linear infinite}.a-glow{animation:glow 2.4s ease-in-out infinite}.a-morph{animation:morph 7s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.a-dash,.a-spin,.a-tick,.a-glow,.a-morph{animation:none}}
+</style>
+</helmet>
+<div style="width: 1600px; box-sizing: border-box; padding: 56px; background: #0b0d11; color: #e8eaef; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 36px">
+
+  <header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .14em; color: #f5b947">PRESET LIBRARY</div>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 44px; font-weight: 600; letter-spacing: -.01em">Start from a look, make it yours</h1>
+      <p style="margin: 0; font-size: 15px; color: #a8aebb; max-width: 760px">Every preset is a full design: background, shape, corners, placement and in/out animation. Open one in the editor, change anything, then save it to your library or export it as a file.</p>
+    </div>
+    <div style="display: flex; gap: 8px">
+      <button style="background: #1a1d24; border: 1px solid #343944; color: #e8eaef; border-radius: 8px; padding: 11px 16px; font: inherit; font-size: 13px">Import .obspanel</button>
+      <a href="Editor.dc.html" style="text-decoration: none; background: #f5b947; color: #1a1406; border-radius: 8px; padding: 11px 16px; font-weight: 600; font-size: 13px">Blank design</a>
+    </div>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px">
+
+    <!-- 1 Classic -->
+    <a href="Editor.dc.html" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 12px">
+      <div style="position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid #262a33; background: linear-gradient(160deg, #3a4250, #1a1e26)">
+        <div style="position: absolute; left: 6%; bottom: 10%; background: #ffffff; border-left: 6px solid #f5b947; border-radius: 3px; padding: 10px 18px; box-shadow: 0 8px 24px rgba(0,0,0,.35)">
+          <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px; color: #111318">Alex Rivera</div>
+          <div style="font-size: 12px; color: #4b5160">Host · The Weekly Build</div>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 600; font-size: 15px">Classic</span><span style="font-size: 12px; color: #9aa1af">Solid · left border · slide</span></div>
+    </a>
+
+    <!-- 2 Classic outline -->
+    <a href="Editor.dc.html" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 12px">
+      <div style="position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid #262a33; background: linear-gradient(200deg, #2c3a3a, #121819)">
+        <div style="position: absolute; left: 50%; bottom: 10%; transform: translateX(-50%); background: rgba(12,14,18,.82); border: 2px solid #5eead4; border-radius: 14px; padding: 10px 24px; text-align: center">
+          <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 19px; color: #ffffff">Sam Okafor</div>
+          <div style="font-size: 12px; color: #a7f3e6">Guest · Rust tooling</div>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 600; font-size: 15px">Classic outline</span><span style="font-size: 12px; color: #9aa1af">Rounded 14 · bottom centre · fade</span></div>
+    </a>
+
+    <!-- 3 Ribbon -->
+    <a href="Editor.dc.html" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 12px">
+      <div style="position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid #262a33; background: linear-gradient(170deg, #40384f, #1b1724)">
+        <svg viewBox="0 0 300 70" aria-hidden="true" style="position: absolute; left: 0; bottom: 12%; width: 66%; height: auto"><path d="M0 0H270L300 46H0Z" fill="#4f46e5"></path><path d="M0 46H300L290 70H0Z" fill="#f5b947"></path><path d="M236 0H252L282 46H266Z" fill="#ffffff" opacity=".2"></path></svg>
+        <div style="position: absolute; left: 6%; bottom: calc(12% + 33px); display: flex; flex-direction: column">
+          <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px; color: #ffffff; text-transform: uppercase; letter-spacing: .03em">Sam Okafor</div>
+        </div>
+        <div style="position: absolute; left: 6%; bottom: calc(12% + 6px); font-size: 10.5px; font-weight: 600; color: #1a1406; letter-spacing: .06em; text-transform: uppercase">Guest · Rust tooling</div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 600; font-size: 15px">Ribbon</span><span style="font-size: 12px; color: #9aa1af">SVG shape · wipe from left</span></div>
+    </a>
+
+    <!-- 4 Glass -->
+    <a href="Editor.dc.html" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 12px">
+      <div style="position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid #262a33; background: radial-gradient(circle at 20% 30%, #f97316 0, transparent 35%), radial-gradient(circle at 75% 65%, #0ea5e9 0, transparent 40%), #1b2230">
+        <div style="position: absolute; right: 6%; top: 12%; width: 38%; background: rgba(255,255,255,.14); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.3); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">
+          <div style="font-family: 'Instrument Serif', serif; font-style: italic; font-size: 22px; color: #ffffff">Up next</div>
+          <div style="font-size: 11.5px; color: #f1f5f9; display: flex; flex-direction: column; gap: 3px"><span>14:00 · Setting up the build</span><span>14:30 · Q&amp;A</span><span>15:00 · Wrap-up</span></div>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 600; font-size: 15px">Glass</span><span style="font-size: 12px; color: #9aa1af">Blur · rounded 18 · top right</span></div>
+    </a>
+
+    <!-- 5 Neon loop -->
+    <a href="Editor.dc.html" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 12px">
+      <div style="position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid #262a33; background: radial-gradient(circle at 50% 55%, #2e1065 0, #0b0614 70%)">
+        <svg viewBox="0 0 320 120" aria-hidden="true" style="position: absolute; left: 50%; top: 50%; width: 70%; transform: translate(-50%, -50%)"><rect x="4" y="4" width="312" height="112" rx="18" fill="#120a24" stroke="#a78bfa" stroke-width="3" stroke-dasharray="70 10" class="a-dash"></rect><rect x="4" y="4" width="312" height="112" rx="18" fill="none" stroke="#e879f9" stroke-width="8" opacity=".25" class="a-glow"></rect></svg>
+        <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+          <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 26px; color: #f5f3ff; letter-spacing: .04em">STARTING SOON</div>
+          <div style="font-size: 12px; color: #d8b4fe">Grab a drink, we go live shortly</div>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 600; font-size: 15px">Neon loop</span><span style="font-size: 12px; color: #9aa1af">Animated SVG · centre · zoom</span></div>
+    </a>
+
+    <!-- 6 Ticker -->
+    <a href="Editor.dc.html" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 12px">
+      <div style="position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid #262a33; background: linear-gradient(160deg, #353c47, #15181d)">
+        <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: #111318; display: flex; align-items: stretch; overflow: hidden">
+          <div style="background: #d93636; color: #ffffff; font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: .06em; padding: 0 14px; display: flex; align-items: center; flex-shrink: 0; position: relative; z-index: 1">LIVE</div>
+          <div style="display: flex; align-items: center; white-space: nowrap; font-size: 13px; color: #e8eaef; gap: 40px; padding-left: 20px" class="a-tick">
+            <span>New release notes are up in the channel</span><span>Questions? Drop them in chat with #ask</span><span>New release notes are up in the channel</span><span>Questions? Drop them in chat with #ask</span>
+          </div>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 600; font-size: 15px">Ticker</span><span style="font-size: 12px; color: #9aa1af">Full width · bottom edge · scroll</span></div>
+    </a>
+
+    <!-- 7 Badge -->
+    <a href="Editor.dc.html" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 12px">
+      <div style="position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid #262a33; background: linear-gradient(200deg, #2f3b33, #141a16)">
+        <svg viewBox="0 0 100 100" aria-hidden="true" style="position: absolute; right: 5%; top: 7%; width: 24%"><defs><path id="ring" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1 -76 0"></path></defs><circle cx="50" cy="50" r="48" fill="#3ddc84"></circle><g class="a-spin"><text font-family="JetBrains Mono, monospace" font-size="8.4" font-weight="500" fill="#0b2a18" letter-spacing="2"><textPath href="#ring">SPONSORED BY · SPONSORED BY · </textPath></text></g><circle cx="50" cy="50" r="27" fill="#0b2a18"></circle></svg>
+        <div style="position: absolute; right: 5%; top: 7%; width: 24%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 11px; color: #3ddc84; text-align: center; line-height: 1.1">[LOGO]</div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 600; font-size: 15px">Badge</span><span style="font-size: 12px; color: #9aa1af">Circle · rotating text · pop</span></div>
+    </a>
+
+    <!-- 8 Blob -->
+    <a href="Editor.dc.html" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 12px">
+      <div style="position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid #262a33; background: linear-gradient(160deg, #4a3a33, #1e1714)">
+        <svg viewBox="0 0 400 160" aria-hidden="true" style="position: absolute; left: 5%; bottom: 8%; width: 58%"><path d="M30 25C100 0 320 5 365 35C405 65 385 125 320 140C240 155 90 152 40 128C0 105 -15 50 30 25Z" fill="#fb923c" class="a-morph"></path></svg>
+        <div style="position: absolute; left: 11%; bottom: 16%; display: flex; flex-direction: column; gap: 2px">
+          <div style="font-family: 'Instrument Serif', serif; font-size: 26px; color: #2a1206; line-height: 1">Chapter two</div>
+          <div style="font-size: 12px; color: #3b1a08; font-weight: 600">Setting up the build</div>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 600; font-size: 15px">Blob card</span><span style="font-size: 12px; color: #9aa1af">Morphing SVG · bottom left</span></div>
+    </a>
+
+    <!-- 9 Texture / GIF -->
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid #262a33; background: linear-gradient(160deg, #2a3140, #12151b)">
+        <div style="position: absolute; left: 6%; top: 10%; width: 52%; height: 36%; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.4)">
+          <div data-picture-slot style="position: absolute; inset: 0; background: #334155; color: #cbd5e1; font-size: 11px; display: flex; align-items: flex-end; justify-content: flex-end; padding: 6px 8px">GIF or image background</div>
+          <div style="position: absolute; left: 0; top: 0; bottom: 0; width: 72%; background: linear-gradient(90deg, rgba(10,12,16,.88), rgba(10,12,16,0)); padding: 12px 14px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+            <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px; color: #ffffff">Now playing</div>
+            <div style="font-size: 11.5px; color: #e2e8f0">[Track — Artist]</div>
+          </div>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 600; font-size: 15px">Texture</span><span style="font-size: 12px; color: #9aa1af">GIF / image · scrim · top left</span></div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1320}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

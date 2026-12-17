@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OBS Panels — design editor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0d11}
+a{color:#f5b947}a:hover{color:#ffd486}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #f5b947;outline-offset:2px}
+@keyframes slideA{from{transform:translateX(-60px);opacity:0}}@keyframes slideB{from{transform:translateX(-60px);opacity:0}}
+@keyframes wipeA{from{clip-path:inset(0 100% 0 0)}}@keyframes wipeB{from{clip-path:inset(0 100% 0 0)}}
+@keyframes fadeA{from{opacity:0}}@keyframes fadeB{from{opacity:0}}
+@keyframes popA{from{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}}@keyframes popB{from{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}}
+@keyframes dash{to{stroke-dashoffset:-240}}
+@keyframes drift{50%{transform:translateY(-6px) rotate(4deg)}}
+.svg-dash{animation:dash 3s linear infinite}.svg-drift{animation:drift 4s ease-in-out infinite;transform-origin:center}
+@media (prefers-reduced-motion: reduce){.svg-dash,.svg-drift,.anim{animation:none!important}}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0b0d11; color: #e8eaef; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 20px; border-bottom: 1px solid #23262e; background: #111318">
+    <a href="Main.dc.html" style="color: #9aa1af; text-decoration: none; display: flex; align-items: center; gap: 6px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.6" fill="none"></path></svg>Dock</a>
+    <div style="width: 1px; height: 20px; background: #2a2e38"></div>
+    <div style="display: flex; flex-direction: column">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .12em; color: #9aa1af">DESIGN</span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 16px">Host lower third</span>
+    </div>
+    <span style="font-size: 11.5px; color: #9aa1af">{{savedText}}</span>
+    <div style="margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px">
+      <button onClick="{{replay}}" style="background: #1a1d24; border: 1px solid #343944; color: #e8eaef; border-radius: 8px; padding: 9px 14px; display: flex; gap: 8px; align-items: center"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"></path></svg>Preview in</button>
+      <button onClick="{{exportIt}}" style="background: #1a1d24; border: 1px solid #343944; color: #e8eaef; border-radius: 8px; padding: 9px 14px">Export .obspanel</button>
+      <button style="background: #1a1d24; border: 1px solid #343944; color: #e8eaef; border-radius: 8px; padding: 9px 14px">Save as preset</button>
+      <button onClick="{{save}}" style="background: #f5b947; border: 0; color: #1a1406; border-radius: 8px; padding: 9px 18px; font-weight: 600">Save design</button>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; flex: 1; align-items: stretch">
+
+    <aside style="flex: 1 1 220px; max-width: 260px; border-right: 1px solid #23262e; background: #111318; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .12em; color: #9aa1af">START FROM</div>
+      <sc-for list="{{presets}}" as="pr" hint-placeholder-count="6">
+        <button onClick="{{pr.pick}}" style="{{pr.style}}">
+          <span style="width: 54px; height: 30px; border-radius: 4px; background: #05070a; position: relative; overflow: hidden; flex-shrink: 0"><span style="{{pr.swatch}}"></span></span>
+          <span style="display: flex; flex-direction: column; gap: 2px; text-align: left"><span style="font-weight: 600">{{pr.name}}</span><span style="font-size: 11px; color: #9aa1af">{{pr.note}}</span></span>
+        </button>
+      </sc-for>
+      <a href="Presets.dc.html" style="font-size: 12px; text-decoration: none; padding: 6px 2px">Browse full library →</a>
+      <div style="margin-top: 10px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .12em; color: #9aa1af">LAYERS</div>
+      <div style="display: flex; flex-direction: column; gap: 2px; font-size: 12.5px">
+        <div style="padding: 7px 10px; border-radius: 6px; background: #1c2029; display: flex; justify-content: space-between"><span>Title</span><span style="color: #7d8494">Text</span></div>
+        <div style="padding: 7px 10px; border-radius: 6px; display: flex; justify-content: space-between"><span>Subtitle</span><span style="color: #7d8494">Text</span></div>
+        <div style="padding: 7px 10px; border-radius: 6px; display: flex; justify-content: space-between"><span>Accent bar</span><span style="color: #7d8494">Shape</span></div>
+        <div style="padding: 7px 10px; border-radius: 6px; display: flex; justify-content: space-between"><span>Background</span><span style="color: #7d8494">{{bgLabel}}</span></div>
+        <button style="margin-top: 4px; background: transparent; border: 1px dashed #3a3f4b; color: #c5c9d3; border-radius: 6px; padding: 7px; font-size: 12px">+ Add layer — text, logo, image, shape</button>
+      </div>
+    </aside>
+
+    <main style="flex: 999 1 560px; min-width: 0; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: #9aa1af">
+        <span>1920 × 1080 output</span><span>·</span><span>Safe area 5%</span>
+        <div style="margin-left: auto; display: flex; gap: 4px; background: #15171d; border: 1px solid #262a33; border-radius: 8px; padding: 3px">
+          <button style="border: 0; background: #2a2f3a; color: #e8eaef; border-radius: 6px; padding: 4px 10px; font-size: 11.5px">Scene preview</button>
+          <button style="border: 0; background: transparent; color: #9aa1af; border-radius: 6px; padding: 4px 10px; font-size: 11.5px">Checkerboard</button>
+        </div>
+      </div>
+      <div style="position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid #262a33; background: linear-gradient(160deg, #2b3340 0%, #171b22 55%, #0e1116 100%)">
+        <div style="position: absolute; left: 36%; bottom: 0; width: 28%; height: 62%; border-radius: 50% 50% 0 0; background: #232a35"></div>
+        <div style="position: absolute; left: 44%; bottom: 52%; width: 12%; aspect-ratio: 1; border-radius: 50%; background: #2a3240"></div>
+        <div style="position: absolute; inset: 5%; border: 1px dashed rgba(245,185,71,.35); border-radius: 4px"></div>
+        <div style="{{panelPos}}">
+          <div class="anim" style="{{panelStyle}}">
+            <sc-if value="{{isShape}}" hint-placeholder-val="{{false}}">
+              <svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"><path d="M0 0H360L400 100H0Z" fill="{{bg}}"></path><path d="M300 0H340L380 100H340Z" fill="#ffffff" opacity=".18"></path></svg>
+            </sc-if>
+            <sc-if value="{{isAnimSvg}}" hint-placeholder-val="{{false}}">
+              <svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"><rect x="2" y="2" width="396" height="96" rx="{{radius}}" fill="#120a24" stroke="#a78bfa" stroke-width="3" stroke-dasharray="60 20" class="svg-dash"></rect><circle cx="350" cy="30" r="40" fill="#8b5cf6" opacity=".25" class="svg-drift"></circle></svg>
+            </sc-if>
+            <sc-if value="{{isGif}}" hint-placeholder-val="{{false}}">
+              <div style="position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #1d2430 0 10px, #252e3c 10px 20px)"></div>
+              <span style="position: absolute; right: 8px; top: 6px; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #c5c9d3; background: rgba(0,0,0,.55); padding: 2px 5px; border-radius: 3px">GIF loop</span>
+            </sc-if>
+            <div style="position: relative; display: flex; flex-direction: column; gap: 2px">
+              <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 26px; line-height: 1.1; color: {{titleColor}}">Alex Rivera</div>
+              <div style="font-size: 14px; color: {{subColor}}">Host · The Weekly Build</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; background: #111318; border: 1px solid #23262e; border-radius: 10px; padding: 12px 14px">
+        <div style="display: flex; justify-content: space-between; font-size: 11.5px; color: #9aa1af"><span>Timeline</span><span>In {{duration}} ms · hold 8 s · out 400 ms</span></div>
+        <div style="display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 6px 10px; align-items: center; font-size: 11.5px; color: #c5c9d3">
+          <span>Background</span><div style="height: 10px; border-radius: 3px; background: linear-gradient(90deg, #f5b947 0 14%, #3a3f4b 14% 92%, #6b7280 92%)"></div>
+          <span>Title</span><div style="height: 10px; border-radius: 3px; background: linear-gradient(90deg, transparent 0 5%, #f5b947 5% 19%, #3a3f4b 19% 90%, #6b7280 90%)"></div>
+          <span>Subtitle</span><div style="height: 10px; border-radius: 3px; background: linear-gradient(90deg, transparent 0 9%, #f5b947 9% 23%, #3a3f4b 23% 90%, #6b7280 90%)"></div>
+        </div>
+      </div>
+    </main>
+
+    <aside style="flex: 1 1 320px; max-width: 360px; border-left: 1px solid #23262e; background: #111318; padding: 16px; display: flex; flex-direction: column; gap: 18px">
+
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .12em; color: #9aa1af">BACKGROUND</div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+          <sc-for list="{{bgTypes}}" as="b" hint-placeholder-count="6">
+            <button onClick="{{b.pick}}" style="{{b.style}}">{{b.label}}</button>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 12px">
+          <label for="bgc" style="color: #9aa1af">Fill</label>
+          <div style="display: flex; gap: 8px; align-items: center"><input id="bgc" type="color" value="{{bg}}" onChange="{{setBg}}" style="width: 36px; height: 28px; border: 1px solid #343944; background: none; padding: 0"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px">{{bg}}</span></div>
+          <label for="op" style="color: #9aa1af">Opacity</label>
+          <input id="op" type="range" min="0" max="100" value="92" style="accent-color: #f5b947">
+          <span style="color: #9aa1af">Source</span>
+          <button style="background: #0d0f13; border: 1px dashed #3a3f4b; color: #c5c9d3; border-radius: 6px; padding: 7px; font-size: 11.5px; text-align: left">Upload image, SVG or GIF…</button>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .12em; color: #9aa1af">SIZE &amp; SHAPE</div>
+        <div style="display: grid; grid-template-columns: 80px minmax(0, 1fr) 44px; gap: 8px; align-items: center; font-size: 12px">
+          <label for="rad" style="color: #9aa1af">Corners</label>
+          <input id="rad" type="range" min="0" max="40" value="{{radius}}" onInput="{{setRadius}}" style="accent-color: #f5b947">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; text-align: right">{{radius}}px</span>
+          <label for="wid" style="color: #9aa1af">Width</label>
+          <input id="wid" type="range" min="24" max="70" value="{{width}}" onInput="{{setWidth}}" style="accent-color: #f5b947">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; text-align: right">{{width}}%</span>
+          <label for="bw" style="color: #9aa1af">Border</label>
+          <input id="bw" type="range" min="0" max="10" value="{{border}}" onInput="{{setBorder}}" style="accent-color: #f5b947">
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 11.5px; text-align: right">{{border}}px</span>
+        </div>
+        <div style="display: flex; gap: 4px; font-size: 11.5px">
+          <span style="color: #9aa1af; width: 84px">Border sides</span>
+          <button style="flex: 1; background: #2a2f3a; border: 1px solid #f5b947; color: #f5b947; border-radius: 5px; padding: 5px">Left</button>
+          <button style="flex: 1; background: #1a1d24; border: 1px solid #343944; color: #c5c9d3; border-radius: 5px; padding: 5px">All</button>
+          <button style="flex: 1; background: #1a1d24; border: 1px solid #343944; color: #c5c9d3; border-radius: 5px; padding: 5px">Bottom</button>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .12em; color: #9aa1af">PLACEMENT</div>
+        <div style="display: flex; gap: 14px; align-items: flex-start">
+          <div style="display: grid; grid-template-columns: repeat(3, 32px); gap: 4px">
+            <sc-for list="{{anchors}}" as="an" hint-placeholder-count="9">
+              <button onClick="{{an.pick}}" aria-label="{{an.label}}" style="{{an.style}}"></button>
+            </sc-for>
+          </div>
+          <div style="display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 6px 8px; align-items: center; font-size: 12px; flex: 1">
+            <label for="ox" style="color: #9aa1af">Offset X</label><input id="ox" value="0 px" style="background: #0d0f13; border: 1px solid #2f3440; border-radius: 6px; color: #e8eaef; padding: 6px 8px; min-width: 0">
+            <label for="oy" style="color: #9aa1af">Offset Y</label><input id="oy" value="0 px" style="background: #0d0f13; border: 1px solid #2f3440; border-radius: 6px; color: #e8eaef; padding: 6px 8px; min-width: 0">
+            <span style="color: #9aa1af">Anchor</span><span>{{anchorLabel}}</span>
+          </div>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .12em; color: #9aa1af">ANIMATION</div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px">
+          <sc-for list="{{anims}}" as="am" hint-placeholder-count="4">
+            <button onClick="{{am.pick}}" style="{{am.style}}">{{am.label}}</button>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 12px">
+          <label for="ease" style="color: #9aa1af">Easing</label>
+          <select id="ease" style="background: #0d0f13; border: 1px solid #2f3440; border-radius: 6px; color: #e8eaef; padding: 6px 8px"><option>Ease out (expo)</option><option>Spring</option><option>Linear</option></select>
+          <label for="stag" style="color: #9aa1af">Stagger</label>
+          <select id="stag" style="background: #0d0f13; border: 1px solid #2f3440; border-radius: 6px; color: #e8eaef; padding: 6px 8px"><option>Layers, 80 ms</option><option>Letters</option><option>None</option></select>
+          <label for="out" style="color: #9aa1af">Out</label>
+          <select id="out" style="background: #0d0f13; border: 1px solid #2f3440; border-radius: 6px; color: #e8eaef; padding: 6px 8px"><option>Mirror of in</option><option>Fade</option><option>Wipe right</option></select>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { preset: 'classic', bgType: 'solid', bg: '#ffffff', radius: 4, width: 34, border: 6, anchor: 6, anim: 'slide', n: 0, saved: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (k) => (e) => this.setState({ [k]: Number(e.target.value), saved: false });
+    const presets = [
+      { id: 'classic', name: 'Classic', note: 'Title, subtitle, border', bgType: 'solid', bg: '#ffffff', radius: 4, border: 6, sw: 'left:6px;top:9px;width:40px;height:12px;background:#fff;border-left:3px solid #f5b947' },
+      { id: 'ribbon', name: 'Ribbon', note: 'Angled SVG shape', bgType: 'shape', bg: '#4f46e5', radius: 0, border: 0, sw: 'left:6px;top:9px;width:42px;height:12px;background:#4f46e5;clip-path:polygon(0 0,100% 0,90% 100%,0 100%)' },
+      { id: 'glass', name: 'Glass', note: 'Frosted gradient', bgType: 'gradient', bg: '#1e293b', radius: 18, border: 1, sw: 'left:6px;top:8px;width:42px;height:14px;border-radius:5px;background:rgba(255,255,255,.3)' },
+      { id: 'neon', name: 'Neon loop', note: 'Animated SVG frame', bgType: 'animsvg', bg: '#120a24', radius: 14, border: 0, sw: 'left:6px;top:8px;width:42px;height:14px;border-radius:4px;border:1.5px dashed #a78bfa' },
+      { id: 'gif', name: 'Texture', note: 'GIF or video loop', bgType: 'gif', bg: '#1d2430', radius: 8, border: 0, sw: 'left:6px;top:8px;width:42px;height:14px;background:repeating-linear-gradient(45deg,#2b3646 0 3px,#3a475c 3px 6px)' },
+    ];
+    const bgTypes = [['solid', 'Solid'], ['gradient', 'Gradient'], ['image', 'Image'], ['shape', 'SVG shape'], ['animsvg', 'Animated SVG'], ['gif', 'GIF / loop']];
+    const anims = [['slide', 'Slide'], ['wipe', 'Wipe'], ['fade', 'Fade'], ['pop', 'Pop']];
+    const anchorNames = ['Top left', 'Top centre', 'Top right', 'Middle left', 'Centre', 'Middle right', 'Bottom left', 'Bottom centre', 'Bottom right'];
+    const chip = (on) => 'border-radius:6px;padding:7px 4px;font-size:11.5px;' + (on ? 'background:#2a2f3a;border:1px solid #f5b947;color:#f5b947' : 'background:#1a1d24;border:1px solid #343944;color:#c5c9d3');
+    const col = s.anchor % 3, row = Math.floor(s.anchor / 3);
+    const h = ['left:5%', 'left:50%', 'right:5%'][col];
+    const v = ['top:6%', 'top:50%', 'bottom:8%'][row];
+    const tx = (col === 1 ? '-50%' : '0') + ',' + (row === 1 ? '-50%' : '0');
+    const light = s.bgType === 'solid' && s.bg.toLowerCase() > '#cccccc';
+    let fill = s.bg;
+    if (s.bgType === 'gradient') fill = 'linear-gradient(120deg, rgba(255,255,255,.22), rgba(255,255,255,.06)), ' + s.bg + 'cc';
+    if (s.bgType === 'image') fill = 'radial-gradient(circle at 80% 20%, #f59e0b55, transparent 50%), linear-gradient(135deg, #0f766e, #1e3a8a)';
+    if (s.bgType === 'shape' || s.bgType === 'animsvg' || s.bgType === 'gif') fill = 'transparent';
+    const animName = s.anim + (s.n % 2 ? 'A' : 'B');
+    return {
+      savedText: s.saved ? 'Saved · synced to view' : 'Unsaved changes',
+      bgLabel: bgTypes.find((b) => b[0] === s.bgType)[1],
+      radius: s.radius, width: s.width, border: s.border, bg: s.bg, duration: 600,
+      isShape: s.bgType === 'shape', isAnimSvg: s.bgType === 'animsvg', isGif: s.bgType === 'gif',
+      titleColor: light ? '#111318' : '#ffffff', subColor: light ? '#4b5160' : '#d7dbe3',
+      panelPos: 'position:absolute;' + h + ';' + v + ';transform:translate(' + tx + ');width:' + s.width + '%',
+      panelStyle: 'position:relative;overflow:hidden;padding:14px 22px;box-sizing:border-box;background:' + fill + ';border-radius:' + s.radius + 'px;' + (s.border ? 'border-left:' + s.border + 'px solid #f5b947;' : '') + (s.bgType === 'gradient' ? 'backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.25);' : '') + 'box-shadow:0 10px 30px rgba(0,0,0,.35);animation:' + animName + ' 600ms cubic-bezier(.16,1,.3,1)',
+      presets: presets.map((p) => ({ ...p, swatch: 'position:absolute;' + p.sw, style: 'display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;color:#e8eaef;' + (s.preset === p.id ? 'background:#1c2029;border:1px solid #f5b947' : 'background:transparent;border:1px solid #23262e'), pick: () => this.setState({ preset: p.id, bgType: p.bgType, bg: p.bg, radius: p.radius, border: p.border, n: s.n + 1, saved: false }) })),
+      bgTypes: bgTypes.map(([id, label]) => ({ label, style: chip(s.bgType === id), pick: () => this.setState({ bgType: id, saved: false }) })),
+      anims: anims.map(([id, label]) => ({ label, style: chip(s.anim === id), pick: () => this.setState({ anim: id, n: s.n + 1 }) })),
+      anchors: anchorNames.map((label, i) => ({ label, style: 'width:32px;height:22px;border-radius:4px;' + (s.anchor === i ? 'background:#f5b947;border:1px solid #f5b947' : 'background:#1a1d24;border:1px solid #343944'), pick: () => this.setState({ anchor: i, saved: false }) })),
+      anchorLabel: anchorNames[s.anchor],
+      setRadius: set('radius'), setWidth: set('width'), setBorder: set('border'),
+      setBg: (e) => this.setState({ bg: e.target.value, saved: false }),
+      replay: () => this.setState({ n: s.n + 1 }),
+      save: () => this.setState({ saved: true }),
+      exportIt: () => this.setState({ saved: true }),
+    };
+  }
+}
+</script>
+</body>
+</html>

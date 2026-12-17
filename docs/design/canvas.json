@@ -1,0 +1,56 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Editor.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "title": "Design editor",
+      "w": 1440,
+      "x": 500,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "h": 1100,
+      "is_interactive": true,
+      "title": "Controls dock",
+      "w": 420,
+      "x": 0,
+      "y": 0
+    },
+    "Presets.dc.html": {
+      "h": 1320,
+      "is_interactive": true,
+      "title": "Preset library — overlay looks",
+      "w": 1600,
+      "x": 2020,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-17T10:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "title": {
+      "kind": "title1",
+      "maxW": 3620,
+      "text": "OBS Panels v3 — dock, editor, presets",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Editor.dc.html",
+    "Presets.dc.html"
+  ],
+  "pages": [],
+  "title": "OBS Panels redesign"
+}
