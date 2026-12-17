@@ -3,8 +3,12 @@
 // the only markup that is ever imported is custom SVG, and only after sanitizeSvg().
 
 import './panels.css';
-import { FONTS, FRAME, withAlpha } from '../shared/design.js';
+import { FONTS, FRAME, effectiveMaxHeight, resolveOverflow, withAlpha } from '../shared/design.js';
+import { ensureFit, markUnfitted } from './fit.js';
 import { sanitizeSvg } from './sanitizeSvg.js';
+import { prefixSvgIds, sliceCells, svgViewBox } from '../shared/slice.js';
+
+export { measureOverflow, fitPanel } from './fit.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -38,15 +42,81 @@ function svgRoot(viewBox) {
     return svgEl('svg', { viewBox, preserveAspectRatio: 'none', class: 'bg-svg', 'aria-hidden': 'true' });
 }
 
-function ribbonShape(d) {
-    const svg = svgRoot('0 0 300 70');
+// The ribbon's angled end and shine stripe are a fixed cap (the right 21% of the artwork).
+const RIBBON_SLICE = { top: 0, right: (64 / 300) * 100, bottom: 0, left: 0 };
+function ribbonMarkup(d) {
     const o = d.background.opacity / 100;
-    svg.append(
-        svgEl('path', { d: 'M0 0H270L300 46H0Z', fill: d.background.colour, 'fill-opacity': o }),
-        svgEl('path', { d: 'M0 46H300L290 70H0Z', fill: d.accent }),
-        svgEl('path', { d: 'M236 0H252L282 46H266Z', fill: '#ffffff', opacity: 0.2 }),
-    );
-    return svg;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 70"><path d="M0 0H270L300 46H0Z" fill="${d.background.colour}" fill-opacity="${o}"/><path d="M0 46H300L290 70H0Z" fill="${d.accent}"/><path d="M236 0H252L282 46H266Z" fill="#ffffff" opacity="0.2"/></svg>`;
+}
+
+/**
+ * 9-slice an SVG: up to nine nested <svg> cells, each showing its region of the source through its own viewBox.
+ * The copies are inline DOM (not an <img>), so SMIL and the helper classes keep working; ids are re-prefixed per copy.
+ * Cell positions are set by layoutSlice() (fit.js) once the box size is known.
+ */
+function buildSvgSlice(bg, markup, pct, p) {
+    const first = sanitizeSvg(markup);
+    if (!first) return;
+    const src = new XMLSerializer().serializeToString(first);
+    const vb = svgViewBox(src);
+    const uid = ++idCounter;
+    const root = svgEl('svg', { class: 'bg-svg', preserveAspectRatio: 'none', viewBox: '0 0 1 1', 'aria-hidden': 'true' });
+    const cols = [pct.left > 0, true, pct.right > 0];
+    const rows = [pct.top > 0, true, pct.bottom > 0];
+    const cells = [];
+    for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 3; col++) {
+            if (!cols[col] || !rows[row]) continue;
+            const copy = sanitizeSvg(prefixSvgIds(src, `sl${uid}-${row}${col}-`));
+            if (!copy) continue;
+            const cell = svgEl('svg', { preserveAspectRatio: 'none' });
+            cell.append(...copy.childNodes);
+            root.append(cell);
+            cells.push({ col, row, el: cell });
+        }
+    }
+    bg.append(root);
+    p._slice = {
+        nat: { w: vb.w, h: vb.h },
+        pct,
+        bg,
+        apply(caps, W, H) {
+            root.setAttribute('viewBox', `0 0 ${W} ${H}`);
+            for (const c of sliceCells(W, H, caps, vb, pct, 0.6)) {
+                const e = cells.find((x) => x.col === c.col && x.row === c.row);
+                if (!e) continue;
+                e.el.setAttribute('x', c.x);
+                e.el.setAttribute('y', c.y);
+                e.el.setAttribute('width', c.width);
+                e.el.setAttribute('height', c.height);
+                e.el.setAttribute('viewBox', c.viewBox.join(' '));
+            }
+        },
+    };
+}
+
+/** 9-slice an image or GIF with border-image (GIFs keep animating). The natural size is read once it loads. */
+function buildImageSlice(bg, B, p, onSize) {
+    const box = el('div', 'bg-slice');
+    const { top, right, bottom, left } = B.slice;
+    box.style.borderImageSource = `url("${B.image.replace(/"/g, '%22')}")`;
+    box.style.borderImageSlice = `${top}% ${right}% ${bottom}% ${left}% fill`;
+    box.style.opacity = String(B.opacity / 100);
+    bg.append(box);
+    const s = (p._slice = {
+        nat: null,
+        pct: B.slice,
+        bg,
+        apply(caps) {
+            box.style.borderWidth = `${caps.t}px ${caps.r}px ${caps.b}px ${caps.l}px`;
+        },
+    });
+    const probe = new Image();
+    probe.onload = () => {
+        s.nat = { w: probe.naturalWidth || 100, h: probe.naturalHeight || 100 };
+        onSize();
+    };
+    probe.src = B.image;
 }
 
 function blobShape(d) {
@@ -82,7 +152,7 @@ function badgeSvg(d, label) {
 function titleStyle(e, T) {
     Object.assign(e.style, {
         fontFamily: FONTS[T.titleFont].stack,
-        fontSize: T.titleSize + 'px',
+        fontSize: `calc(${T.titleSize}px * var(--ts, 1))`,
         fontWeight: String(T.titleWeight),
         fontStyle: T.titleItalic ? 'italic' : 'normal',
         color: T.titleColour,
@@ -94,8 +164,9 @@ function titleStyle(e, T) {
 function subtitleStyle(e, T) {
     Object.assign(e.style, {
         fontFamily: FONTS[T.bodyFont].stack,
-        fontSize: T.subtitleSize + 'px',
+        fontSize: `calc(${T.subtitleSize}px * var(--ts, 1))`,
         fontWeight: String(T.subtitleWeight),
+        fontStyle: T.subtitleItalic ? 'italic' : 'normal',
         color: T.subtitleColour,
         letterSpacing: T.subtitleSpacing + 'em',
         textTransform: T.subtitleUppercase ? 'uppercase' : 'none',
@@ -227,9 +298,13 @@ function build(root, panel) {
 
     const widthPx = L.width === 'auto' ? null : Math.round((FRAME.width * L.width) / 100);
     const px = (v) => v + 'px';
+    // a fixed height is a minimum when the box may grow with its text
+    const grows = L.kind === 'box' && L.height > 0 && resolveOverflow(d) === 'grow';
     Object.assign(p.style, {
         width: full ? '100%' : widthPx ? px(widthPx) : 'fit-content',
-        height: full ? '100%' : L.height ? px(L.height) : L.kind === 'badge' && widthPx ? px(widthPx) : '',
+        height: full ? '100%' : L.height && !grows ? px(L.height) : L.kind === 'badge' && widthPx ? px(widthPx) : '',
+        minHeight: grows ? px(L.height) : '',
+        maxHeight: L.kind === 'box' && resolveOverflow(d) === 'grow' && Number.isFinite(effectiveMaxHeight(L)) ? px(effectiveMaxHeight(L)) : '',
         translate: `${L.offsetX}px ${L.offsetY}px`,
         textAlign: L.align,
         borderRadius: S.corners ? S.corners.map(px).join(' ') : px(S.radius),
@@ -262,12 +337,20 @@ function build(root, panel) {
             case 'gif':
                 p.style.background = withAlpha(B.colour, B.opacity);
                 bg.classList.add('clipped');
-                if (B.image) {
+                if (B.image && B.fit === 'slice') {
+                    buildImageSlice(bg, B, p, () => {
+                        if (root._panel && root.contains(p)) {
+                            root._needsFit = true;
+                            ensureFit(root);
+                        }
+                    });
+                } else if (B.image) {
                     const img = el('img', 'bg-img');
                     img.src = B.image;
                     img.alt = '';
                     img.draggable = false;
                     img.style.opacity = String(B.opacity / 100);
+                    img.style.objectFit = { cover: 'cover', contain: 'contain', stretch: 'fill' }[B.fit] || 'cover';
                     bg.append(img);
                 }
                 break;
@@ -275,11 +358,15 @@ function build(root, panel) {
                 p.style.background = withAlpha(B.colour, B.opacity);
         }
     } else if (shaped) {
-        bg.append(S.clip === 'ribbon' ? ribbonShape(d) : blobShape(d));
+        if (S.clip === 'ribbon') buildSvgSlice(bg, ribbonMarkup(d), RIBBON_SLICE, p);
+        else bg.append(blobShape(d));
+    } else if (customSvg && B.svg && B.fit === 'slice') {
+        buildSvgSlice(bg, B.svg, B.slice, p);
     } else if (customSvg && B.svg) {
         const svg = sanitizeSvg(B.svg);
         if (svg) {
-            svg.setAttribute('class', 'bg-svg');
+            svg.setAttribute('preserveAspectRatio', { stretch: 'none', contain: 'xMidYMid meet', cover: 'xMidYMid slice' }[B.fit] || 'none');
+            svg.setAttribute('class', B.fit === 'cover' ? 'bg-svg bg-svg-crop' : 'bg-svg');
             svg.setAttribute('aria-hidden', 'true');
             bg.append(svg);
         }
@@ -292,6 +379,7 @@ function build(root, panel) {
         else Object.assign(sc.style, { left: '0', width: '72%', background: `linear-gradient(90deg, ${dark}, rgba(10, 12, 16, 0))` });
         bg.append(sc);
     }
+    if (p._slice) p._slice.designH = L.height;
     if (L.kind !== 'ticker' && L.kind !== 'badge') p.append(bg);
 
     if (L.kind === 'ticker') {
@@ -301,10 +389,14 @@ function build(root, panel) {
     } else {
         const pad = (v, s) => px(v + s);
         const content = el('div', 'content');
+        // base padding (top, right, bottom, left): a sliced background adds its cap sizes on top (see layoutSlice)
+        const padY = L.paddingY + (full ? (FRAME.height * L.safeMargin) / 100 : 0);
+        const padX = L.paddingX + (full ? (FRAME.width * L.safeMargin) / 100 : 0);
+        content._pad = [padY, padX, padY, padX];
         Object.assign(content.style, {
-            padding: `${pad(L.paddingY, full ? FRAME.height * L.safeMargin / 100 : 0)} ${pad(L.paddingX, full ? FRAME.width * L.safeMargin / 100 : 0)}`,
+            padding: `${px(padY)} ${px(padX)}`,
             alignItems: FLEX[L.align],
-            justifyContent: FLEX[L.valign],
+            justifyContent: L.valign === 'top' ? FLEX[L.valign] : 'safe ' + FLEX[L.valign],
         });
         const text = buildText(panel);
         text.style.alignItems = FLEX[L.align];
@@ -336,13 +428,17 @@ export function createPanelElement() {
 }
 
 /** Apply content and design to a panel's container. Only rebuilds when something changed. */
-export function applyPanel(root, panel, zIndex) {
+export function applyPanel(root, panel, zIndex, { scroll = true } = {}) {
     const sig = JSON.stringify([panel.design, panel.content]);
+    root._panel = panel;
+    root._scroll = scroll;
     if (root._sig !== sig) {
         root._sig = sig;
         build(root, panel);
+        root._needsFit = true;
     }
     root.style.zIndex = String(zIndex);
+    ensureFit(root);
 }
 
 // ---- animation ----
@@ -411,13 +507,20 @@ export function playPanel(root, panel, entering, animate = true) {
     root._anims = [];
     clearTimeout(root._timer);
 
-    if (entering) root.style.display = '';
+    if (entering) {
+        root.style.display = '';
+        root._panel = panel;
+        ensureFit(root);
+    }
     const p = root.firstElementChild;
     const { layout: L, animation: A } = panel.design;
     const type = entering ? A.in : A.out === 'mirror' ? A.in : A.out;
     const frames = animate && p ? keyframes(type, L.anchor, entering, L.kind) : null;
     if (!frames || A.duration === 0) {
-        if (!entering) root.style.display = 'none';
+        if (!entering) {
+            root.style.display = 'none';
+            markUnfitted(root);
+        }
         return;
     }
 
@@ -436,6 +539,7 @@ export function playPanel(root, panel, entering, animate = true) {
     const finish = () => {
         if (root._anims.includes(main)) {
             root.style.display = 'none';
+            markUnfitted(root);
             root._anims.forEach((a) => a.cancel());
             root._anims = [];
         }

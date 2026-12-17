@@ -8,6 +8,8 @@ export const LAYOUT_KINDS = ['box', 'ticker', 'badge', 'fullframe'];
 export const ALIGNS = ['left', 'center', 'right'];
 export const VALIGNS = ['top', 'middle', 'bottom'];
 export const BORDER_SIDES = ['left', 'all', 'bottom', 'none'];
+export const OVERFLOWS = ['auto', 'grow', 'shrink', 'clip', 'scroll'];
+export const FITS = ['stretch', 'cover', 'contain', 'slice'];
 export const CLIPS = ['none', 'ribbon', 'blob'];
 export const BG_TYPES = ['solid', 'gradient', 'glass', 'image', 'svg', 'animated-svg', 'gif'];
 export const ANIM_IN = ['slide', 'wipe', 'fade', 'pop', 'zoom', 'rise', 'none'];
@@ -25,16 +27,23 @@ export const FONTS = {
 export const FONT_IDS = Object.keys(FONTS);
 
 export const FRAME = { width: 1920, height: 1080 };
+/** Corner radius cap. Anything at or above half the panel's height draws fully rounded (pill) ends,
+ * because the browser scales overlapping radii down to fit the box. */
+export const MAX_RADIUS = 540;
+
+/** How an image or custom SVG fills the box when nothing says otherwise. */
+export const defaultFit = (type) => (type === 'image' || type === 'gif' ? 'cover' : 'stretch');
+export const DEFAULT_SLICE = { top: 0, right: 20, bottom: 0, left: 10 };
 
 /** Defaults: the Classic look. Presets override what differs. */
 export const BASE_DESIGN = {
     presetId: null, // the preset this design started from; null once it is custom
-    layout: { kind: 'box', anchor: 'bottom-left', offsetX: 19, offsetY: -54, width: 'auto', height: 0, safeMargin: 5, align: 'left', valign: 'middle', paddingX: 72, paddingY: 40 },
+    layout: { kind: 'box', anchor: 'bottom-left', offsetX: 19, offsetY: -54, width: 'auto', height: 0, safeMargin: 5, align: 'left', valign: 'middle', paddingX: 72, paddingY: 40, overflow: 'auto', minScale: 0.6, scrollSpeed: 60, maxHeight: 0 },
     shape: { radius: 12, corners: null, border: { width: 20, colour: '#f5b947', sides: 'left' }, shadow: true, clip: 'none' },
     background: { type: 'solid', colour: '#ffffff', colour2: '#1e293b', opacity: 100, angle: 135, image: '', svg: '', scrim: false },
     type: {
         titleFont: 'grotesk', bodyFont: 'sans', titleSize: 80, subtitleSize: 46, titleColour: '#111318', subtitleColour: '#4b5160',
-        titleWeight: 700, subtitleWeight: 400, letterSpacing: 0, subtitleSpacing: 0, uppercase: false, subtitleUppercase: false, titleItalic: false,
+        titleWeight: 700, subtitleWeight: 400, letterSpacing: 0, subtitleSpacing: 0, uppercase: false, subtitleUppercase: false, titleItalic: false, subtitleItalic: false,
     },
     accent: '#f5b947',
     animation: { in: 'slide', out: 'mirror', duration: 600, easing: 'expo-out', stagger: 80, loop: false, tickerSpeed: 120 },
@@ -64,6 +73,12 @@ export function imageOr(v, def = '') {
     return def;
 }
 
+function normalizeSlice(raw) {
+    const s = isObj(raw) ? raw : {};
+    const D = DEFAULT_SLICE;
+    return { top: num(s.top, D.top, 0, 49), right: num(s.right, D.right, 0, 49), bottom: num(s.bottom, D.bottom, 0, 49), left: num(s.left, D.left, 0, 49) };
+}
+
 export function normalizeDesign(raw) {
     const r = isObj(raw) ? raw : {};
     const B = BASE_DESIGN;
@@ -74,7 +89,7 @@ export function normalizeDesign(raw) {
     const t = isObj(r.type) ? r.type : {};
     const a = isObj(r.animation) ? r.animation : {};
 
-    const corners = Array.isArray(s.corners) && s.corners.length === 4 && s.corners.every((x) => typeof x === 'number' && Number.isFinite(x)) ? s.corners.map((x) => num(x, 0, 0, 60)) : null;
+    const corners = Array.isArray(s.corners) && s.corners.length === 4 && s.corners.every((x) => typeof x === 'number' && Number.isFinite(x)) ? s.corners.map((x) => num(x, 0, 0, MAX_RADIUS)) : null;
 
     return {
         presetId: typeof r.presetId === 'string' && /^[a-z0-9-]{1,40}$/.test(r.presetId) ? r.presetId : null,
@@ -90,9 +105,13 @@ export function normalizeDesign(raw) {
             valign: oneOf(l.valign, VALIGNS, B.layout.valign),
             paddingX: num(l.paddingX, B.layout.paddingX, 0, 400),
             paddingY: num(l.paddingY, B.layout.paddingY, 0, 400),
+            overflow: oneOf(l.overflow, OVERFLOWS, B.layout.overflow),
+            minScale: Math.round(num(l.minScale, B.layout.minScale, 0.4, 1) * 100) / 100,
+            scrollSpeed: num(l.scrollSpeed, B.layout.scrollSpeed, 10, 300),
+            maxHeight: num(l.maxHeight, B.layout.maxHeight, 0, 1080),
         },
         shape: {
-            radius: num(s.radius, B.shape.radius, 0, 60),
+            radius: num(s.radius, B.shape.radius, 0, MAX_RADIUS),
             corners,
             border: {
                 width: num(sb.width, B.shape.border.width, 0, 40),
@@ -111,6 +130,8 @@ export function normalizeDesign(raw) {
             image: imageOr(b.image),
             svg: guardSvg(b.svg),
             scrim: bool(b.scrim, B.background.scrim),
+            fit: oneOf(b.fit, FITS, defaultFit(oneOf(b.type, BG_TYPES, B.background.type))),
+            slice: normalizeSlice(b.slice),
         },
         type: {
             titleFont: oneOf(t.titleFont, FONT_IDS, B.type.titleFont),
@@ -126,6 +147,7 @@ export function normalizeDesign(raw) {
             uppercase: bool(t.uppercase, B.type.uppercase),
             subtitleUppercase: bool(t.subtitleUppercase, B.type.subtitleUppercase),
             titleItalic: bool(t.titleItalic, B.type.titleItalic),
+            subtitleItalic: bool(t.subtitleItalic, B.type.subtitleItalic),
         },
         accent: colourOr(r.accent, B.accent),
         animation: {
@@ -138,6 +160,29 @@ export function normalizeDesign(raw) {
             tickerSpeed: num(a.tickerSpeed, B.animation.tickerSpeed, 20, 600),
         },
     };
+}
+
+/**
+ * What "If text doesn't fit" does for a design. `auto` grows the box when its background can grow without
+ * distortion (plain fills, the ribbon, sliced or covering artwork) and shrinks the text otherwise.
+ */
+export function resolveOverflow(design) {
+    const mode = design.layout.overflow;
+    if (mode !== 'auto') return mode;
+    const { type, fit } = design.background;
+    if (['svg', 'animated-svg'].includes(type) && design.shape.clip === 'ribbon') return 'grow'; // the ribbon's end is a fixed cap
+    if (design.shape.clip === 'blob') return 'shrink';
+    if (['solid', 'gradient', 'glass'].includes(type)) return 'grow';
+    return fit === 'slice' || fit === 'cover' ? 'grow' : 'shrink';
+}
+
+/**
+ * How tall a growing box may get, in px (Infinity: no limit). `layout.maxHeight` when set, otherwise twice the
+ * designed `height`, otherwise unlimited. Past it the text shrinks, then is cut off.
+ */
+export function effectiveMaxHeight(layout) {
+    if (layout.maxHeight > 0) return layout.maxHeight;
+    return layout.height > 0 ? layout.height * 2 : Infinity;
 }
 
 /** Deep merge of plain objects/arrays-as-values; used to build presets from overrides. */

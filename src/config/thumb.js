@@ -3,6 +3,7 @@
 
 import { BACKDROPS } from '../shared/presets.js';
 import { applyPanel, createPanelElement, fitStage } from '../view/render.js';
+import { ensureFit } from '../view/fit.js';
 import { h } from './ui.js';
 
 export function createThumb(panel, className = 'thumb') {
@@ -12,7 +13,10 @@ export function createThumb(panel, className = 'thumb') {
     const wrap = h('div', { class: className, 'aria-hidden': 'true' }, stage);
     wrap._slot = slot;
     wrap._stage = stage;
-    new ResizeObserver(() => fitStage(stage, wrap.clientWidth, wrap.clientHeight)).observe(wrap);
+    new ResizeObserver(() => {
+        fitStage(stage, wrap.clientWidth, wrap.clientHeight);
+        ensureFit(slot);
+    }).observe(wrap);
     updateThumb(wrap, panel);
     return wrap;
 }
@@ -20,7 +24,8 @@ export function createThumb(panel, className = 'thumb') {
 export function updateThumb(wrap, panel) {
     const copy = structuredClone(panel);
     copy.design.animation.loop = false;
-    applyPanel(wrap._slot, copy, 1);
     wrap._slot.style.display = '';
+    applyPanel(wrap._slot, copy, 1, { scroll: false });
     wrap._stage.style.background = BACKDROPS[panel.design.presetId] || BACKDROPS.neutral;
+    return wrap._slot._fit || null;
 }

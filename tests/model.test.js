@@ -16,7 +16,7 @@ test('normalizePanel fills defaults and drops junk', () => {
 test('normalizeDesign validates enums and clamps numbers', () => {
     const d = normalizeDesign({
         layout: { kind: 'weird', anchor: 'top-right', width: 500, safeMargin: -3, offsetX: 99999, align: 'justify' },
-        shape: { radius: 400, corners: [1, 2, 'x', 4], border: { width: -1, sides: 'top', colour: 'url(javascript:1)' } },
+        shape: { radius: 4000, corners: [1, 2, 'x', 4], border: { width: -1, sides: 'top', colour: 'url(javascript:1)' } },
         background: { type: 'video', opacity: 150, angle: -20, image: 'javascript:alert(1)' },
         type: { titleFont: 'comic', titleSize: 0, titleColour: 'red', letterSpacing: 9 },
         animation: { in: 'spin', out: 'mirror', duration: 99999, easing: 'bounce', stagger: -5 },
@@ -27,7 +27,7 @@ test('normalizeDesign validates enums and clamps numbers', () => {
     assert.equal(d.layout.safeMargin, 0);
     assert.equal(d.layout.offsetX, 1920);
     assert.equal(d.layout.align, 'left');
-    assert.equal(d.shape.radius, 60);
+    assert.equal(d.shape.radius, 540);
     assert.equal(d.shape.corners, null);
     assert.equal(d.shape.border.width, 0);
     assert.equal(d.shape.border.sides, BASE_DESIGN.shape.border.sides);
@@ -50,7 +50,7 @@ test('normalizeDesign validates enums and clamps numbers', () => {
 test('width accepts auto or a percentage, corners accept four numbers', () => {
     assert.equal(normalizeDesign({ layout: { width: 'auto' } }).layout.width, 'auto');
     assert.equal(normalizeDesign({ layout: { width: 40 } }).layout.width, 40);
-    assert.deepEqual(normalizeDesign({ shape: { corners: [0, 10, 70, 4] } }).shape.corners, [0, 10, 60, 4]);
+    assert.deepEqual(normalizeDesign({ shape: { corners: [0, 10, 700, 4] } }).shape.corners, [0, 10, 540, 4]);
 });
 
 test('normalisation is idempotent', () => {
@@ -188,4 +188,70 @@ test('panels get a derived name unless one is set; presetId is tracked', () => {
     assert.equal(normalizeDesign({ presetId: 'Bad Id!' }).presetId, null);
     const q = normalizePanel({ ...p, name: '' });
     assert.equal(q.name, p.name);
+});
+
+test('overflow settings are normalised', async () => {
+    const { normalizeDesign, resolveOverflow, BASE_DESIGN } = await import('../src/shared/design.js');
+    const d = normalizeDesign({});
+    assert.equal(d.layout.overflow, 'auto');
+    assert.equal(d.layout.minScale, 0.6);
+    assert.equal(d.layout.scrollSpeed, 60);
+    const bad = normalizeDesign({ layout: { overflow: 'explode', minScale: 0.1, scrollSpeed: 9999 } });
+    assert.equal(bad.layout.overflow, 'auto');
+    assert.equal(bad.layout.minScale, 0.4);
+    assert.equal(bad.layout.scrollSpeed, 300);
+    assert.equal(normalizeDesign({ layout: { minScale: 5, scrollSpeed: 1, overflow: 'scroll' } }).layout.minScale, 1);
+    assert.equal(normalizeDesign({ layout: { scrollSpeed: 1 } }).layout.scrollSpeed, 10);
+    assert.equal(normalizeDesign({ layout: { minScale: 'x' } }).layout.minScale, 0.6);
+    assert.equal(BASE_DESIGN.layout.overflow, 'auto');
+});
+
+test('maxHeight is normalised and the effective limit follows the height', async () => {
+    const { normalizeDesign, effectiveMaxHeight } = await import('../src/shared/design.js');
+    assert.equal(normalizeDesign({}).layout.maxHeight, 0);
+    assert.equal(normalizeDesign({ layout: { maxHeight: 5000 } }).layout.maxHeight, 1080);
+    assert.equal(normalizeDesign({ layout: { maxHeight: -3 } }).layout.maxHeight, 0);
+    assert.equal(effectiveMaxHeight({ height: 192, maxHeight: 0 }), 384);
+    assert.equal(effectiveMaxHeight({ height: 192, maxHeight: 300 }), 300);
+    assert.equal(effectiveMaxHeight({ height: 0, maxHeight: 0 }), Infinity);
+    assert.equal(effectiveMaxHeight({ height: 0, maxHeight: 500 }), 500);
+});
+
+test('auto overflow resolves by background', async () => {
+    const { normalizeDesign, resolveOverflow } = await import('../src/shared/design.js');
+    const mk = (bg, layout = {}, shape = {}) => normalizeDesign({ background: { type: bg }, layout, shape });
+    for (const t of ['solid', 'gradient', 'glass']) assert.equal(resolveOverflow(mk(t)), 'grow');
+    // artwork that stretches is shrunk to fit; images cover by default and so can grow
+    for (const t of ['svg', 'animated-svg']) assert.equal(resolveOverflow(mk(t)), 'shrink');
+    for (const t of ['image', 'gif']) assert.equal(resolveOverflow(mk(t)), 'grow');
+    const fit = (type, f) => normalizeDesign({ background: { type, fit: f } });
+    assert.equal(resolveOverflow(fit('svg', 'slice')), 'grow');
+    assert.equal(resolveOverflow(fit('svg', 'cover')), 'grow');
+    assert.equal(resolveOverflow(fit('svg', 'contain')), 'shrink');
+    assert.equal(resolveOverflow(fit('image', 'stretch')), 'shrink');
+    assert.equal(resolveOverflow(fit('image', 'slice')), 'grow');
+    assert.equal(resolveOverflow(mk('svg', {}, { clip: 'ribbon' })), 'grow');
+    assert.equal(resolveOverflow(mk('svg', {}, { clip: 'blob' })), 'shrink');
+    for (const m of ['grow', 'shrink', 'clip', 'scroll']) assert.equal(resolveOverflow(mk('svg', { overflow: m })), m);
+});
+
+test('v2 panels migrate with the overflow defaults', async () => {
+    const { migrateV2 } = await import('../src/shared/model.js');
+    const m = migrateV2({ id: 'x', kind: 'lower-third', content: { title: { text: 'a' } } });
+    assert.equal(m.design.layout.overflow, 'auto');
+});
+
+test('background fit and slice are normalised', async () => {
+    const { normalizeDesign } = await import('../src/shared/design.js');
+    const bg = (b) => normalizeDesign({ background: b }).background;
+    assert.equal(bg({}).fit, 'stretch');
+    assert.equal(bg({ type: 'image' }).fit, 'cover');
+    assert.equal(bg({ type: 'gif' }).fit, 'cover');
+    assert.equal(bg({ type: 'svg' }).fit, 'stretch');
+    assert.equal(bg({ type: 'animated-svg' }).fit, 'stretch');
+    assert.equal(bg({ type: 'image', fit: 'slice' }).fit, 'slice');
+    assert.equal(bg({ type: 'image', fit: 'bogus' }).fit, 'cover');
+    assert.deepEqual(bg({}).slice, { top: 0, right: 20, bottom: 0, left: 10 });
+    assert.deepEqual(bg({ slice: { top: -4, right: 80, bottom: 'x', left: 12.5 } }).slice, { top: 0, right: 49, bottom: 0, left: 12.5 });
+    assert.deepEqual(normalizeDesign(normalizeDesign({ background: { type: 'svg', fit: 'slice' } })), normalizeDesign({ background: { type: 'svg', fit: 'slice' } }));
 });

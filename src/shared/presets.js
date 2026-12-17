@@ -167,8 +167,8 @@ export const GENERIC_SAMPLE = {
 };
 
 /** A throwaway panel object for rendering thumbnails of a design. */
-export function samplePanel(design, content = GENERIC_SAMPLE) {
-    return { id: 'sample', name: '', display: false, autoHide: 0, design, content: { imageWidth: 400, ...content } };
+export function samplePanel(design, content) {
+    return { id: 'sample', name: '', display: false, autoHide: 0, design, content: { imageWidth: 400, ...(content || GENERIC_SAMPLE) } };
 }
 
 /**
