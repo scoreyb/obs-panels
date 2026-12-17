@@ -28,3 +28,13 @@ test('view all presets live together', async ({ page }) => {
     await open(page, '/view.html', { state, backdrop: BACKDROP });
     await shot(page, 'view-all-live');
 });
+
+// the frame fills the browser source at any aspect ratio, so anchors follow the real window edges
+for (const [name, width, height] of [['tall', 1100, 950], ['ultrawide', 2560, 800]] as const) {
+    test(`view ${name} window`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await open(page, '/view.html', { state: fixture('view-sizes'), backdrop: BACKDROP });
+        await settle(page, 600);
+        await shot(page, `view-size-${name}`);
+    });
+}

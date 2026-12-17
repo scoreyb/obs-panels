@@ -1,5 +1,6 @@
 import type { Param } from '../params/Param';
 import type { ToolConfig } from '../../tools/ToolConfig';
+import type { DesignState } from '../states/DesignState';
 import type { DesignAnimation } from './DesignAnimation';
 import type { DesignBackground } from './DesignBackground';
 import type { DesignLayout } from './DesignLayout';
@@ -20,4 +21,6 @@ export interface Design {
     params: Param[];
     /** built-in tool instances (countdown, clock...) */
     tools: ToolConfig[];
+    /** what the panel shows instead while a condition holds (the first that holds wins) */
+    states: DesignState[];
 }

@@ -24,7 +24,7 @@ export function snapAxis(offset: number, base: number, size: number, targets: Sn
     for (const t of targets) {
         if (nedges.some((e) => Math.abs(e - t.value) < 0.51) && !seen.has(t.value)) {
             seen.add(t.value);
-            guides.push({ value: t.value, kind: t.kind });
+            guides.push(t.ghost ? { value: t.value, kind: t.kind, ghost: t.ghost } : { value: t.value, kind: t.kind });
         }
     }
     return { offset: snapped, guides };

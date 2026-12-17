@@ -1,15 +1,16 @@
 <template>
-    <div :class="classes" :style="style">
+    <div :class="[classes, { glide: smooth }]" :style="[style, { width: widthStyle, translate: translateStyle }]">
         <PanelBackground v-if="kind === 'box' || kind === 'fullframe'" :design="design" />
-        <PanelTicker v-if="kind === 'ticker'" :design="design" :content="content" />
-        <PanelBadge v-else-if="kind === 'badge'" :design="design" :content="content" />
-        <PanelContentBox v-else :design="design" :content="content" />
+        <PanelTicker v-if="kind === 'ticker'" :design="panel.design" :content="panel.content" />
+        <PanelBadge v-else-if="kind === 'badge'" :design="design" :content="panel.content" />
+        <PanelContentBox v-else :design="design" :content="panel.content" />
     </div>
 </template>
 
 <script setup lang="ts">
 // The .panel element: size, position, border, shadow and fill, with the layout's parts inside.
-import type { CSSProperties } from 'vue';
+import { computed, inject, ref, type CSSProperties } from 'vue';
+import { FrameWidthKey } from '../FrameWidthKey';
 import { FRAME } from '../../shared/design/FRAME';
 import { effectiveMaxHeight } from '../../shared/design/effectiveMaxHeight';
 import { resolveOverflow } from '../../shared/design/resolveOverflow';
@@ -21,7 +22,13 @@ import PanelBadge from './PanelBadge.vue';
 import PanelContentBox from './PanelContentBox.vue';
 import PanelTicker from './PanelTicker.vue';
 
-const props = defineProps<{ panel: Panel }>();
+const props = defineProps<{
+    panel: Panel;
+    /** where the group layout puts an attached panel, as the `translate` from its zero-offset position (absent: its own offset) */
+    place?: { x: number; y: number } | null;
+    /** moves to a new place glide instead of jumping (not the first placement) */
+    smooth?: boolean;
+}>();
 const design = props.panel.design;
 const content = props.panel.content;
 const { layout: L, shape: S, background: B, animation: A } = design;
@@ -36,16 +43,19 @@ const classes = [
 
 const px = (v: number) => v + 'px';
 const widthPx = L.width === 'auto' ? null : Math.round((FRAME.width * L.width) / 100);
+// a share of the frame, which is wider than 1920 on an ultrawide source (a badge keeps its size: it is a circle)
+// panels keep their designed size; a ticker spans the real frame width
+const frameWidth = inject(FrameWidthKey, ref(FRAME.width));
+const widthStyle = computed(() => (full ? '100%' : L.width === 'auto' ? 'fit-content' : px(Math.round(((kind === 'ticker' ? frameWidth.value : FRAME.width) * L.width) / 100))));
+const translateStyle = computed(() => (props.place ? `${props.place.x}px ${props.place.y}px` : `${L.offsetX}px ${L.offsetY}px`));
 const overflow = resolveOverflow(design);
 // a fixed height is a minimum when the box may grow with its text
 const grows = kind === 'box' && L.height > 0 && overflow === 'grow';
 
 const style: CSSProperties = {
-    width: full ? '100%' : widthPx ? px(widthPx) : 'fit-content',
     height: full ? '100%' : L.height && !grows ? px(L.height) : kind === 'badge' && widthPx ? px(widthPx) : '',
     minHeight: grows ? px(L.height) : '',
     maxHeight: kind === 'box' && overflow === 'grow' && Number.isFinite(effectiveMaxHeight(L)) ? px(effectiveMaxHeight(L)) : '',
-    translate: `${L.offsetX}px ${L.offsetY}px`,
     textAlign: L.align,
     borderRadius: S.corners ? S.corners.map(px).join(' ') : px(S.radius),
 };

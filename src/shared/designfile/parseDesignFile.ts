@@ -1,5 +1,6 @@
 import { normalizeDesign } from '../design/normalizeDesign';
 import { normalizeContentFor } from '../model/normalizeContentFor';
+import { GROUP_FORMAT } from './GROUP_FORMAT';
 import { DESIGN_FORMAT } from './DESIGN_FORMAT';
 import type { ParsedDesignFile } from './ParsedDesignFile';
 
@@ -11,6 +12,7 @@ export function parseDesignFile(text: string): ParsedDesignFile {
     } catch (e) {
         throw new Error('That is not valid JSON');
     }
+    if (data && typeof data === 'object' && data.format === GROUP_FORMAT) throw new Error('This is a group file: import it as a group');
     if (!data || typeof data !== 'object' || data.format !== DESIGN_FORMAT) throw new Error('Not an OBS Panels design file');
     if (typeof data.version !== 'number' || data.version > 4) throw new Error('This design file was made by a newer version');
     if (!data.design || typeof data.design !== 'object') throw new Error('The design file has no design');

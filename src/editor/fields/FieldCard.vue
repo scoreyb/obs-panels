@@ -75,6 +75,7 @@ import { paramValues } from '../../shared/params/paramValues';
 import { useEditor } from '../composables/useEditor';
 import { optionLines } from '../model/optionLines';
 import { parseOptions } from '../model/parseOptions';
+import { renameTokenInStates } from '../model/renameTokenInStates';
 import { renameTokenInContent } from '../model/renameTokenInContent';
 import { toFieldId } from '../model/toFieldId';
 
@@ -110,7 +111,7 @@ function rename(e: Event) {
         return;
     }
     const value = editor.content.value.params[old];
-    editor.mutate((d) => { d.params[props.index].id = next; });
+    editor.mutate((d) => { d.params[props.index].id = next; renameTokenInStates(d, old, next); });
     editor.mutateContent((c) => {
         if (value !== undefined) c.params[next] = value;
         renameTokenInContent(c, old, next);

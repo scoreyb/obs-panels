@@ -1,8 +1,10 @@
 <template>
-    <EditorHeader @export="sheet = 'export'" @save-as="saveAs = true" />
+    <EditorHeader @export="sheet = 'export'" @save-as="saveAs = true; duplicate = false" @duplicate="duplicate = true; saveAs = false" />
     <SaveAsForm :open="saveAs" @close="saveAs = false" />
+    <DuplicateForm :open="duplicate" @close="duplicate = false" />
     <div class="error-banner" role="alert" :hidden="!editor.notice.value">
         <template v-if="notice?.kind === 'missing-panel'">That panel no longer exists, so this is a new design. Saving puts it in your design library.</template>
+        <template v-else-if="notice?.kind === 'missing-group'">That group no longer exists, so this is a new design.</template>
         <template v-else-if="notice?.kind === 'panel-deleted'">The panel was deleted in the dock, so it cannot be updated.</template>
         <template v-else-if="notice?.kind === 'id-taken'">“{{ notice.id }}” is already used by another {{ notice.what === 'tool' ? 'field or tool' : 'field' }}.</template>
         <template v-else-if="notice?.kind === 'id-invalid'">A {{ notice.what }} name starts with a letter and uses letters, digits and _.</template>
@@ -12,6 +14,7 @@
         <DesignRail @import="sheet = 'import'" />
         <main class="centre">
             <StageTools />
+            <GhostRow />
             <StageCanvas />
             <TimelineStrip />
             <p class="hint">Click the panel to style it. Drag to move: snaps to guides and an 8 px grid, hold Shift for free 1 px moves. Arrow keys nudge 1 px (Shift: 10).</p>
@@ -22,6 +25,7 @@
     </div>
     <ExportSheet v-if="sheet === 'export'" @close="sheet = null" />
     <ImportSheet v-if="sheet === 'import'" @close="sheet = null" />
+    <UseDesignSheet v-if="editor.usePrompt.value" :ask="editor.usePrompt.value" />
 </template>
 
 <script setup lang="ts">
@@ -32,17 +36,21 @@ import ExportSheet from '../sheets/ExportSheet.vue';
 import ImportSheet from '../sheets/ImportSheet.vue';
 import InspectorPanel from '../inspector/InspectorPanel.vue';
 import StageCanvas from '../stage/StageCanvas.vue';
+import GhostRow from '../stage/GhostRow.vue';
 import StageTools from '../stage/StageTools.vue';
 import TimelineStrip from '../timeline/TimelineStrip.vue';
 import { EditorKey } from '../EditorKey';
 import { useEditorStore } from '../composables/useEditorStore';
 import EditorHeader from './EditorHeader.vue';
+import DuplicateForm from './DuplicateForm.vue';
 import SaveAsForm from './SaveAsForm.vue';
+import UseDesignSheet from '../sheets/UseDesignSheet.vue';
 
 const editor = useEditorStore();
 provide(EditorKey, editor);
 const sheet = ref<'export' | 'import' | null>(null);
 const saveAs = ref(false);
+const duplicate = ref(false);
 const notice = computed(() => editor.notice.value);
 
 /** Ctrl/Cmd+S saves, scoped to this document */

@@ -3,11 +3,13 @@
 
 import { normalizeTools } from '../../tools/normalizeTools';
 import { normalizeParams } from '../params/normalizeParams';
+import { normalizeStates } from '../states/normalizeStates';
 import { guardSvg } from '../svg/guardSvg';
 import { bool } from '../validate/bool';
 import { colourOr } from '../validate/colourOr';
 import { isObj } from '../validate/isObj';
 import { num } from '../validate/num';
+import { normalizeAttach } from './normalizeAttach';
 import { oneOf } from '../validate/oneOf';
 import { ALIGNS } from './ALIGNS';
 import { ANCHORS } from './ANCHORS';
@@ -48,6 +50,7 @@ export function normalizeDesign(raw?: unknown): Design {
     const params = normalizeParams(r.params);
 
     const corners = Array.isArray(s.corners) && s.corners.length === 4 && s.corners.every((x) => typeof x === 'number' && Number.isFinite(x)) ? s.corners.map((x) => num(x, 0, 0, MAX_RADIUS)) : null;
+    const attach = normalizeAttach(l.attach);
     const bgType = oneOf(b.type, BG_TYPES, B.background.type);
 
     return {
@@ -68,6 +71,7 @@ export function normalizeDesign(raw?: unknown): Design {
             minScale: Math.round(num(l.minScale, B.layout.minScale, 0.4, 1) * 100) / 100,
             scrollSpeed: num(l.scrollSpeed, B.layout.scrollSpeed, 10, 300),
             maxHeight: num(l.maxHeight, B.layout.maxHeight, 0, 1080),
+            ...(attach ? { attach } : {}),
         },
         shape: {
             radius: num(s.radius, B.shape.radius, 0, MAX_RADIUS),
@@ -120,5 +124,6 @@ export function normalizeDesign(raw?: unknown): Design {
         },
         params,
         tools: normalizeTools(r.tools, params.map((p) => p.id)),
+        states: normalizeStates(r.states),
     };
 }

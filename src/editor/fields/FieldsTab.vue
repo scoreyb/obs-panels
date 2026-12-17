@@ -25,11 +25,12 @@
             </select>
             <button type="button" class="btn btn-small btn-amber" :disabled="design.tools.length >= MAX_TOOLS" @click="addTool">Add tool</button>
         </div>
+        <StatesSection />
     </div>
 </template>
 
 <script setup lang="ts">
-// The Fields tab: the sample text, the settings this design declares (design.params) and its tools (design.tools).
+// The Fields tab: the sample text, the settings this design declares (design.params) its tools (design.tools) and its states (design.states).
 // Definitions live in the design; the sample values live in the draft's content.
 import { ref } from 'vue';
 import { MAX_PARAMS } from '../../shared/params/MAX_PARAMS';
@@ -39,10 +40,13 @@ import type { ParamType } from '../../shared/params/ParamType';
 import { newParam } from '../../shared/params/newParam';
 import { MAX_TOOLS } from '../../tools/MAX_TOOLS';
 import { TOOLS } from '../../tools/TOOLS';
+import { defaultPanelSettings } from '../../tools/defaultPanelSettings';
+import { getTool } from '../../tools/getTool';
 import { normalizeTool } from '../../tools/normalizeTool';
 import { useEditor } from '../composables/useEditor';
 import FieldCard from './FieldCard.vue';
 import SampleTextFields from './SampleTextFields.vue';
+import StatesSection from './StatesSection.vue';
 import ToolCard from './ToolCard.vue';
 
 const editor = useEditor();
@@ -64,7 +68,7 @@ function addTool() {
     let n = 1;
     let id = kind;
     while (taken(id)) id = kind + ++n;
-    const tool = normalizeTool({ id, kind });
+    const tool = normalizeTool({ id, kind, panelSettings: defaultPanelSettings(getTool(kind)!) });
     if (tool) editor.mutate((d) => { d.tools.push(tool); });
 }
 </script>

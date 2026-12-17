@@ -123,8 +123,38 @@ shown on stream.
 | `rotate` | `items` (list), `every` | `item`, `index` (1 is the first) |
 | `counter` | `start`, `step` | `count` (changed with buttons in the dock) |
 
-A `number`, `duration`, `choice`, `toggle` or `colour` setting may be a template that uses your fields, for example
+**Set on dock.** The person using the design fills in `params` in the dock, but a tool's own settings (a rotate tool's
+`items`, a countdown's `duration`) are fixed in the design unless you list them in the tool's `panelSettings`, for
+example `"panelSettings": ["items", "every"]`. Those settings then get an input under *Tools* on every panel, and the
+value in the design is only the default (and what the preview shows). Turn it on for anything the person will want to
+type per panel (lists of items, a countdown length or target time, a counter's start); leave `panelSettings` as `[]`
+for settings that are part of the look. A setting whose value is exactly `"{fieldId}"` takes that field's value of
+any type (a `list` field can feed `items`, a `duration` field a countdown).
+
+A `number`, `duration`, `choice`, `toggle`, `colour` or `list` setting may be a template that uses your fields, for example
 `"duration": "{minutes}m"`. Durations print as `mm:ss` unless you give a format. `{{` stays a literal brace.
+
+---
+
+## States (optional)
+
+`design.states` changes what the panel says while a condition holds, for example showing "Show starting soon" once a
+countdown has finished. A state is `{ "when": "...", ...fields }` (at most 10).
+
+- `when` is one condition and nothing else: a tool value such as `clock.done`, or a `toggle` field such as `showClock`;
+  it holds when the value is on (not false, 0 or empty). Put `!` in front to hold when it is off: `!showClock`.
+  No other expressions exist; a state with any other `when` is dropped.
+- The fields a state may set are `title`, `subtitle`, `body`, `label` (text) and `items`, `tickerItems` (lists of text).
+  They may use `{placeholders}`. The first state (in order) whose condition holds wins. It replaces only the fields it
+  sets; everything else stays as the panel has it. An empty string (or `[]`) means "show nothing": `"body": ""`
+  hides the lines.
+- `"hide": true` takes the whole panel off the stream while the state holds (it animates out like a normal hide and
+  comes back when the condition stops holding). The panel stays LIVE in the dock.
+- Switching state cross-fades the text; conditions are checked as time passes, so a countdown's `done` flips by itself.
+
+Example: count down from when the panel is shown, with a `minutes` field, then switch at zero:
+`"tools": [{ "id": "clock", "kind": "countdown", "duration": "{minutes}m", "start": "shown", "target": "", "panelSettings": [] }]`
+and `"states": [{ "when": "clock.done", "title": "Show starting soon", "body": "" }]` (full file in example 7).
 
 ---
 
@@ -185,6 +215,7 @@ Defaults are shown in brackets.
 | `maxHeight` | 0–1080 [0] | px. How tall a `grow` box may get. 0 = twice `height` when a height is set, otherwise no limit. Past it the text shrinks (to `minScale`), then is cut off |
 | `minScale` | 0.4–1 [0.6] | `shrink` only: the smallest text scale (0.6 = 60%) before the text is cut off |
 | `scrollSpeed` | 10–300 [60] | `scroll` only: px per second at 1920 scale |
+| `attach` | object, optional | Only inside a **group file**: place this panel against another member. See *Groups and attached positions* |
 
 ### `shape`
 
@@ -328,7 +359,10 @@ Any of these:
     `height` about 100–140.
   - The panel's `label` (e.g. "LIVE") sits in an `accent`-coloured box on the left, in the
     title font, size and colour.
-  - The ticker items scroll in the body font at `subtitleSize`, in `subtitleColour`, over
+  - The ticker's headlines are `sampleContent.tickerEntries`: a list of `{ "id", "text", "enabled" }` (ids unique
+    within the list, letters and digits). Only enabled entries scroll; `text` may hold `{placeholders}`. The older
+    `tickerItems` (a plain list of texts, all enabled) is still read.
+  - The entries scroll in the body font at `subtitleSize`, in `subtitleColour`, over
     `background.colour`.
   - Set `animation.loop: true` so it scrolls.
 - **`badge`**: a circular bug.
@@ -342,6 +376,389 @@ Any of these:
 - **`fullframe`**: fills the whole 1920 × 1080 frame. Use it for starting soon, be right back,
   ending and intermission screens. Padding is added to the safe margin, and `align` and
   `valign` position the text. Set `shadow: false`, `radius: 0` and border sides `none`.
+
+---
+
+## Groups and attached positions
+
+A **group file** holds several designs that belong together and sit **relative to each other**: for
+example a ticker along the bottom, a name box stacked on top of it and a small tag stacked on that.
+Each member can be attached to another member, so if the one underneath gets taller (a bigger font,
+a longer headline, another aspect ratio) the ones on it follow. Use it whenever the person asks for
+panels that stack, sit beside each other, or must not overlap. A single design file never needs it.
+
+```
+{ "format": "obs-panels/group", "version": 5, "name": "...",
+  "members": [ { "memberId": "...", "name": "...", "slot": "optional", "design": { ... }, "sampleContent": { ... } } ] }
+```
+
+- `format` is exactly `"obs-panels/group"` and `version` is `5`. Each member is the same
+  `design` + `sampleContent` as in a design file (the same rules for every field), plus a `name` and a
+  `memberId`: letters and digits, unique within the group. Members are added to the dock in this order.
+- `design.layout.attach` positions a member against another one:
+
+| Field | Values | Notes |
+|---|---|---|
+| `to` | a `memberId` of this group | Not itself, and no loops (A above B above A). Chains are fine: tag above name above ticker |
+| `side` | `above` · `below` · `left` · `right` [`above`] | Which side of the target this panel sits on |
+| `align` | `start` · `center` · `end` · `none` [`start`] | Along the target's edge: line up the left/top edges, the centres or the right/bottom edges. `none` keeps this panel's own `anchor` and `offset` on that axis |
+| `gap` | −1080 to 1080 [0] | px between the two (1920 scale). Negative overlaps |
+
+- Along the attach axis the position comes from the target, measured from the target's **real rendered
+  box**, so no offsets are needed there (`offsetX` / `offsetY` still apply on the other axis when
+  `align` is `none`). Give the member that everything hangs from (the ticker) a normal anchor and size.
+- **Hidden members collapse.** In the live view, a member that is not on air counts as zero size, and what
+  is attached to it attaches to *its* target instead, with the dependent's own `gap` (this repeats along a
+  chain). With the ticker live, the name box off air and the tag live, the tag sits `gap` px above the
+  ticker. When the name box comes back the tag glides back up (about 300 ms; not with reduced motion). The
+  design editor always shows the full designed stack.
+- **`slot`** (optional string on a member, up to 40 characters, next to `memberId` and `name`): members of one
+  group with the same slot are mutually exclusive. Putting one on air (the Live button or Next cue) takes
+  the others in that slot off air with their exit animation. Use it for alternatives that share one place,
+  for example a Guest and a Host name box, both anchored bottom-left with no `attach`. Members without a
+  slot are never affected.
+- Give every member a sensible `anchor` of its own: it is what is used when the attachment is removed.
+- The ticker spans the real width of the screen at any aspect ratio, and the members attached to it follow
+  its top edge.
+
+### Example: News stack, a ticker with a name box and a LIVE tag stacked on it
+
+```json
+{
+  "format": "obs-panels/group",
+  "version": 5,
+  "name": "News stack",
+  "members": [
+    {
+      "memberId": "ticker",
+      "name": "Ticker",
+      "design": {
+        "presetId": null,
+        "layout": {
+          "kind": "ticker",
+          "anchor": "bottom-left",
+          "offsetX": 0,
+          "offsetY": 0,
+          "width": 100,
+          "height": 136,
+          "safeMargin": 0,
+          "align": "left",
+          "valign": "middle",
+          "paddingX": 0,
+          "paddingY": 0,
+          "overflow": "auto",
+          "minScale": 0.6,
+          "scrollSpeed": 60,
+          "maxHeight": 0
+        },
+        "shape": {
+          "radius": 0,
+          "corners": null,
+          "border": {
+            "width": 0,
+            "colour": "#f5b947",
+            "sides": "none"
+          },
+          "shadow": false,
+          "clip": "none"
+        },
+        "background": {
+          "type": "solid",
+          "colour": "#111318",
+          "colour2": "#1e293b",
+          "opacity": 100,
+          "angle": 135,
+          "image": "",
+          "svg": "",
+          "scrim": false,
+          "fit": "stretch",
+          "slice": {
+            "top": 0,
+            "right": 20,
+            "bottom": 0,
+            "left": 10
+          }
+        },
+        "type": {
+          "titleFont": "condensed",
+          "bodyFont": "sans",
+          "titleSize": 80,
+          "subtitleSize": 52,
+          "titleColour": "#ffffff",
+          "subtitleColour": "#e8eaef",
+          "titleWeight": 400,
+          "subtitleWeight": 400,
+          "letterSpacing": 0.06,
+          "subtitleSpacing": 0,
+          "uppercase": false,
+          "subtitleUppercase": false,
+          "titleItalic": false,
+          "subtitleItalic": false
+        },
+        "accent": "#d93636",
+        "animation": {
+          "in": "slide",
+          "out": "mirror",
+          "duration": 600,
+          "easing": "expo-out",
+          "stagger": 80,
+          "loop": true,
+          "tickerSpeed": 120
+        },
+        "params": [],
+        "tools": [],
+        "states": []
+      },
+      "sampleContent": {
+        "title": "",
+        "subtitle": "",
+        "body": "",
+        "items": [],
+        "tickerEntries": [
+          {
+            "id": "e1",
+            "text": "Stage two of the rollout starts on Friday",
+            "enabled": true
+          },
+          {
+            "id": "e2",
+            "text": "Questions? Drop them in chat with #ask",
+            "enabled": true
+          },
+          {
+            "id": "e3",
+            "text": "Full release notes are in the description",
+            "enabled": true
+          }
+        ],
+        "tickerItems": [
+          "Stage two of the rollout starts on Friday",
+          "Questions? Drop them in chat with #ask",
+          "Full release notes are in the description"
+        ],
+        "label": "NEWS",
+        "logo": "",
+        "image": "",
+        "imageWidth": 400,
+        "params": {},
+        "toolSettings": {}
+      }
+    },
+    {
+      "memberId": "name",
+      "name": "Name",
+      "design": {
+        "presetId": null,
+        "layout": {
+          "kind": "box",
+          "anchor": "bottom-left",
+          "offsetX": 19,
+          "offsetY": -54,
+          "width": "auto",
+          "height": 0,
+          "safeMargin": 5,
+          "align": "left",
+          "valign": "middle",
+          "paddingX": 72,
+          "paddingY": 40,
+          "overflow": "auto",
+          "minScale": 0.6,
+          "scrollSpeed": 60,
+          "maxHeight": 0,
+          "attach": {
+            "to": "ticker",
+            "side": "above",
+            "align": "start",
+            "gap": 16
+          }
+        },
+        "shape": {
+          "radius": 0,
+          "corners": null,
+          "border": {
+            "width": 20,
+            "colour": "#d93636",
+            "sides": "left"
+          },
+          "shadow": true,
+          "clip": "none"
+        },
+        "background": {
+          "type": "solid",
+          "colour": "#111318",
+          "colour2": "#1e293b",
+          "opacity": 100,
+          "angle": 135,
+          "image": "",
+          "svg": "",
+          "scrim": false,
+          "fit": "stretch",
+          "slice": {
+            "top": 0,
+            "right": 20,
+            "bottom": 0,
+            "left": 10
+          }
+        },
+        "type": {
+          "titleFont": "condensed",
+          "bodyFont": "sans",
+          "titleSize": 92,
+          "subtitleSize": 46,
+          "titleColour": "#ffffff",
+          "subtitleColour": "#e8eaef",
+          "titleWeight": 400,
+          "subtitleWeight": 400,
+          "letterSpacing": 0.04,
+          "subtitleSpacing": 0,
+          "uppercase": false,
+          "subtitleUppercase": false,
+          "titleItalic": false,
+          "subtitleItalic": false
+        },
+        "accent": "#d93636",
+        "animation": {
+          "in": "slide",
+          "out": "mirror",
+          "duration": 600,
+          "easing": "expo-out",
+          "stagger": 80,
+          "loop": false,
+          "tickerSpeed": 120
+        },
+        "params": [],
+        "tools": [],
+        "states": []
+      },
+      "sampleContent": {
+        "title": "Alex Rivera",
+        "subtitle": "Host · The Weekly Build",
+        "body": "",
+        "items": [],
+        "tickerEntries": [],
+        "tickerItems": [],
+        "label": "",
+        "logo": "",
+        "image": "",
+        "imageWidth": 400,
+        "params": {},
+        "toolSettings": {}
+      }
+    },
+    {
+      "memberId": "tag",
+      "name": "Tag",
+      "design": {
+        "presetId": null,
+        "layout": {
+          "kind": "box",
+          "anchor": "bottom-left",
+          "offsetX": 0,
+          "offsetY": 0,
+          "width": "auto",
+          "height": 0,
+          "safeMargin": 5,
+          "align": "left",
+          "valign": "middle",
+          "paddingX": 36,
+          "paddingY": 12,
+          "overflow": "auto",
+          "minScale": 0.6,
+          "scrollSpeed": 60,
+          "maxHeight": 0,
+          "attach": {
+            "to": "name",
+            "side": "above",
+            "align": "start",
+            "gap": 8
+          }
+        },
+        "shape": {
+          "radius": 6,
+          "corners": null,
+          "border": {
+            "width": 0,
+            "colour": "#f5b947",
+            "sides": "none"
+          },
+          "shadow": false,
+          "clip": "none"
+        },
+        "background": {
+          "type": "solid",
+          "colour": "#d93636",
+          "colour2": "#1e293b",
+          "opacity": 100,
+          "angle": 135,
+          "image": "",
+          "svg": "",
+          "scrim": false,
+          "fit": "stretch",
+          "slice": {
+            "top": 0,
+            "right": 20,
+            "bottom": 0,
+            "left": 10
+          }
+        },
+        "type": {
+          "titleFont": "condensed",
+          "bodyFont": "sans",
+          "titleSize": 48,
+          "subtitleSize": 46,
+          "titleColour": "#ffffff",
+          "subtitleColour": "#4b5160",
+          "titleWeight": 400,
+          "subtitleWeight": 400,
+          "letterSpacing": 0.08,
+          "subtitleSpacing": 0,
+          "uppercase": false,
+          "subtitleUppercase": false,
+          "titleItalic": false,
+          "subtitleItalic": false
+        },
+        "accent": "#d93636",
+        "animation": {
+          "in": "fade",
+          "out": "mirror",
+          "duration": 400,
+          "easing": "expo-out",
+          "stagger": 80,
+          "loop": false,
+          "tickerSpeed": 120
+        },
+        "params": [],
+        "tools": [
+          {
+            "id": "clock",
+            "kind": "clock",
+            "format": "24h",
+            "seconds": false,
+            "panelSettings": [
+              "format"
+            ]
+          }
+        ],
+        "states": []
+      },
+      "sampleContent": {
+        "title": "LIVE · {clock.time}",
+        "subtitle": "",
+        "body": "",
+        "items": [],
+        "tickerEntries": [],
+        "tickerItems": [],
+        "label": "",
+        "logo": "",
+        "image": "",
+        "imageWidth": 400,
+        "params": {},
+        "toolSettings": {}
+      }
+    }
+  ]
+}
+```
 
 ---
 
@@ -538,7 +955,7 @@ so with `overflow: "grow"` the tag gets taller with long names and the point sca
     "accent": "#4ade80",
     "animation": { "in": "slide", "out": "mirror", "duration": 500, "easing": "expo-out", "stagger": 0, "loop": true, "tickerSpeed": 140 }
   },
-  "sampleContent": { "label": "Markets", "tickerItems": ["Index up 0.4% at the open", "Bond yields steady", "Next update at the top of the hour"] }
+  "sampleContent": { "label": "Markets", "tickerEntries": [{ "id": "e1", "text": "Index up 0.4% at the open", "enabled": true }, { "id": "e2", "text": "Bond yields steady", "enabled": true }, { "id": "e3", "text": "Next update at the top of the hour", "enabled": true }] }
 }
 ```
 
@@ -578,7 +995,7 @@ The app ships nine presets. Describe a design relative to them, or recreate thei
 - **Blob card**: `svg` with `clip: "blob"`, orange `#fb923c`, serif title, `loop: true`.
 - **Texture**: `image` with a striped SVG data URL, radius 48, `scrim: true`, top-left.
 
-### 7. Countdown card: a field and a countdown tool
+### 7. Countdown card: a field, a countdown tool and a state for when it is done
 
 ```json
 {
@@ -597,10 +1014,13 @@ The app ships nine presets. Describe a design relative to them, or recreate thei
       { "id": "topic", "label": "Topic", "type": "text", "default": "Opening keynote" }
     ],
     "tools": [
-      { "id": "clock", "kind": "countdown", "duration": "{minutes}m", "start": "shown", "target": "" }
+      { "id": "clock", "kind": "countdown", "duration": "{minutes}m", "start": "shown", "target": "", "panelSettings": [] }
+    ],
+    "states": [
+      { "when": "clock.done", "title": "Show starting soon", "body": "" }
     ]
   },
-  "sampleContent": { "title": "Begins in {clock.remaining|mm:ss}", "subtitle": "{topic} · {minutes} min", "params": { "minutes": 10, "topic": "Opening keynote" } }
+  "sampleContent": { "title": "Begins in {clock.remaining|mm:ss}", "subtitle": "{topic} · {minutes} min", "body": "Doors are open", "params": { "minutes": 10, "topic": "Opening keynote" } }
 }
 ```
 
@@ -625,5 +1045,7 @@ The app ships nine presets. Describe a design relative to them, or recreate thei
       `shrink`, `minScale` is still readable; with `scroll`, the text is mostly single lines.
 - [ ] `sampleContent` is realistic for the design, and includes `label` / `tickerItems` where
       they are used. It is what the preview shows.
-- [ ] Tickers and badges: the `label` and `tickerItems` the design depends on are mentioned to
+- [ ] Groups: `format` is `"obs-panels/group"` and `version` is `5`; every `attach.to` names another
+      member, nothing attaches to itself or in a loop, and each member still has its own anchor.
+- [ ] Tickers and badges: the `label` and `tickerEntries` the design depends on are mentioned to
       the person. They type these into their panel in the dock.

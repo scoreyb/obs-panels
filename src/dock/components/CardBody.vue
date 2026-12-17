@@ -13,8 +13,8 @@
             <FieldRow label="Tag" :for-id="uid('label')">
                 <SyncedInput :id="uid('label')" placeholder="LIVE" :model-value="c.label" @update:model-value="set((p) => (p.content.label = $event))" />
             </FieldRow>
-            <FieldRow label="Items" :for-id="uid('ticker')">
-                <SyncedInput :id="uid('ticker')" multiline :rows="4" placeholder="One headline per line" :model-value="c.tickerItems.join('\n')" @update:model-value="set((p) => (p.content.tickerItems = splitLines($event)))" />
+            <FieldRow label="Entries">
+                <TickerEntries :entries="tickerEntries" :statuses="statuses" @change="set((p) => withTickerEntries(p.content, $event))" />
             </FieldRow>
         </template>
         <template v-else-if="kind === 'badge'">
@@ -50,6 +50,13 @@
             </FieldRow>
         </template>
 
+        <template v-if="inputs.length">
+            <h3 class="sub-head">Tools</h3>
+            <FieldRow v-for="i in inputs" :key="i.toolId + '.' + i.setting.id" :label="i.tool + ' · ' + i.setting.label" :for-id="uid('tool-' + i.toolId + '-' + i.setting.id)">
+                <ParamField :param="i.setting" :value="i.value" :id="uid('tool-' + i.toolId + '-' + i.setting.id)" @update="setToolSetting(i.toolId, i.setting.id, $event)" />
+            </FieldRow>
+        </template>
+
         <template v-if="counters.length">
             <h3 class="sub-head">Counters</h3>
             <CounterField v-for="t in counters" :key="t.id" :panel="panel" :tool="t" @act="count(t, $event)" />
@@ -72,7 +79,7 @@
 
 <script setup lang="ts">
 // The expanded part of a card: the panel's text fields (which ones depend on the look), the settings its design
-// declares, counter buttons, auto-hide and the card actions.
+// declares, the tool settings it leaves to the dock, counter buttons, auto-hide and the card actions.
 import { computed, nextTick, reactive, watch } from 'vue';
 import type { Panel } from '../../shared/model/Panel';
 import { paramValues } from '../../shared/params/paramValues';
@@ -81,6 +88,12 @@ import type { ParamValue } from '../../shared/params/ParamValue';
 import type { ToolConfig } from '../../tools/ToolConfig';
 import { getTool } from '../../tools/getTool';
 import { resolveToolConfig } from '../../tools/resolveToolConfig';
+import { withPanelSettings } from '../../tools/withPanelSettings';
+import { tickerEntriesOf } from '../../shared/ticker/tickerEntriesOf';
+import { withTickerEntries } from '../../shared/ticker/withTickerEntries';
+import { tickerStatuses } from '../model/tickerStatuses';
+import TickerEntries from '../../ui/components/TickerEntries.vue';
+import { toolInputs } from '../model/toolInputs';
 import { useDock } from '../composables/useDock';
 import { splitLines } from '../../ui/model/splitLines';
 import AutoHideField from './AutoHideField.vue';
@@ -107,9 +120,14 @@ const d = computed(() => props.panel.design);
 const c = computed(() => props.panel.content);
 const kind = computed(() => d.value.layout.kind);
 const values = computed(() => paramValues(d.value, props.panel));
+const tickerEntries = computed(() => tickerEntriesOf(props.panel.content));
+const statuses = computed(() => tickerStatuses(props.panel, dock.tickerPlaying.value.get(props.panel.id)));
+const inputs = computed(() => toolInputs(props.panel));
 const counters = computed(() => d.value.tools.filter((t) => t.kind === 'counter'));
 const uid = (name: string) => `${props.panel.id}-${name}`;
 const set = (mutator: (p: Panel) => void) => dock.edit(props.panel.id, mutator);
+const setToolSetting = (toolId: string, id: string, value: ParamValue) =>
+    set((p) => (p.content.toolSettings = { ...(p.content.toolSettings || {}), [toolId]: { ...((p.content.toolSettings || {})[toolId] || {}), [id]: value } }));
 const setParam = (id: string, value: ParamValue) => set((p) => (p.content.params = { ...(p.content.params || {}), [id]: value }));
 
 // Optional fields (lines, bullets, logo, image) are offered when the panel already uses them or has a custom design. Decided when the
@@ -129,7 +147,7 @@ function count(tool: ToolConfig, action: string) {
     const mod = getTool('counter');
     if (!mod?.act) return;
     set((p) => {
-        const cfg = resolveToolConfig(mod, tool, templateLookup(p.design, p));
+        const cfg = resolveToolConfig(mod, withPanelSettings(tool, p.content), templateLookup(p.design, p));
         const state = (p.toolState || {})[tool.id] || {};
         p.toolState = { ...(p.toolState || {}), [tool.id]: mod.act!(action, cfg, state) };
     });

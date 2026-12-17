@@ -16,8 +16,15 @@
         </div>
         <div v-for="s in mod.settings" :key="s.id" class="ctl top">
             <label :for="idFor(s.id)">{{ s.label }}</label>
-            <SettingField :setting="s" :value="tool[s.id]" :id="idFor(s.id)" @update="editor.mutate((d) => { d.tools[index][s.id] = $event; })" />
+            <div class="pctl">
+                <SettingField :setting="s" :value="tool[s.id]" :id="idFor(s.id)" @update="editor.mutate((d) => { d.tools[index][s.id] = $event; })" />
+                <label class="check">
+                    <input type="checkbox" :aria-label="`Set ${s.label} on the dock`" :checked="onDock(s.id)" @change="setOnDock(s.id, ($event.target as HTMLInputElement).checked)" />
+                    <span>Set on dock</span>
+                </label>
+            </div>
         </div>
+        <div class="hint">Settings marked “Set on dock” appear under Tools on each panel in the dock. The value here is their default and what the preview uses.</div>
         <div class="hint">Values: {{ toolValueTokens(tool.id, mod).join('  ') }}</div>
     </div>
 </template>
@@ -31,6 +38,7 @@ import { PARAM_ID } from '../../shared/params/PARAM_ID';
 import type { ToolConfig } from '../../tools/ToolConfig';
 import { getTool } from '../../tools/getTool';
 import { useEditor } from '../composables/useEditor';
+import { renameTokenInStates } from '../model/renameTokenInStates';
 import { renameTokenInContent } from '../model/renameTokenInContent';
 import { toFieldId } from '../model/toFieldId';
 import { toolValueTokens } from '../model/toolValueTokens';
@@ -44,6 +52,13 @@ const mod = computed(() => getTool(props.tool.kind));
 const base = useId();
 const idFor = (setting: string) => `${base}-${setting}`;
 
+const onDock = (id: string) => Array.isArray(props.tool.panelSettings) && props.tool.panelSettings.includes(id);
+function setOnDock(id: string, on: boolean) {
+    editor.mutate((d) => {
+        const kept = ((d.tools[props.index].panelSettings as string[] | undefined) ?? []).filter((x) => x !== id);
+        d.tools[props.index].panelSettings = on ? [...kept, id] : kept;
+    });
+}
 const swap = (j: number) => editor.mutate((d) => { [d.tools[props.index], d.tools[j]] = [d.tools[j], d.tools[props.index]]; });
 
 function rename(e: Event) {
@@ -60,7 +75,7 @@ function rename(e: Event) {
         input.value = old;
         return;
     }
-    editor.mutate((d) => { d.tools[props.index].id = next; });
+    editor.mutate((d) => { d.tools[props.index].id = next; renameTokenInStates(d, old, next); });
     editor.mutateContent((c) => renameTokenInContent(c, old, next));
 }
 </script>

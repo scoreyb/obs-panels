@@ -11,7 +11,18 @@ export class PanelPlayer {
     private timer: ReturnType<typeof setTimeout> | undefined;
 
     /** `onEnter` runs when the slot becomes visible (before it is measured). */
-    constructor(private root: HTMLElement, private fitter: PanelFitter, private onEnter: () => void) {}
+    constructor(
+        private root: HTMLElement,
+        private fitter: PanelFitter,
+        private onEnter: () => void,
+        /** when true, hiding keeps the panel laid out but invisible (visibility) instead of removing it (display) */
+        private keepLayout: () => boolean = () => false,
+    ) {}
+
+    private conceal() {
+        if (this.keepLayout()) this.root.style.visibility = 'hidden';
+        else this.root.style.display = 'none';
+    }
 
     private cancelAll() {
         this.anims.forEach((a) => a.cancel());
@@ -29,6 +40,7 @@ export class PanelPlayer {
 
         if (entering) {
             root.style.display = '';
+            root.style.visibility = '';
             this.onEnter();
             this.fitter.ensureFit();
         }
@@ -38,7 +50,7 @@ export class PanelPlayer {
         const frames = animate && p ? keyframes(type, L.anchor, entering, L.kind) : null;
         if (!frames || A.duration === 0 || !p) {
             if (!entering) {
-                root.style.display = 'none';
+                this.conceal();
                 this.fitter.markUnfitted();
             }
             return;
@@ -58,7 +70,7 @@ export class PanelPlayer {
         }
         const finish = () => {
             if (this.anims.includes(main)) {
-                root.style.display = 'none';
+                this.conceal();
                 this.fitter.markUnfitted();
                 this.cancelAll();
             }

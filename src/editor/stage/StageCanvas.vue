@@ -4,14 +4,30 @@
             ref="stage" class="estage" :style="{ transform: `scale(${scale})`, '--inv': 1 / scale, background }"
             @pointerdown="onDown" @pointermove="onMove" @pointerup="onEnd" @pointercancel="onEnd"
         >
-            <PanelRender ref="render" static :panel="editor.preview.value" @fit="onFit" />
+            <PanelRender
+                v-for="g in shownGhosts" :key="g.key" :ref="(el) => setGhostRender(g.panel.id, el)" class="ghost" :class="{ 'ghost-off': !ghostIsOn(g.key) }" static :scroll="false" :ticking="false" keep-layout
+                :panel="g.panel" :z-index="1" :place="attachPlace(g.panel, layout.placements.value)" @built="layout.refresh()"
+            />
+            <PanelRender
+                ref="render" static :panel="editor.preview.value" :force-state="editor.previewState.value" :z-index="2" :place="attachPlace(editor.preview.value, layout.placements.value)"
+                @fit="onFit" @built="layout.refresh()"
+            />
             <div class="safe-guide" :style="safeStyle"></div>
             <SnapGuides :guides="guides" />
+            <div v-if="gapHandle && !dragging" class="gap-handle" :class="gapHandle.vertical ? 'gap-v' : 'gap-h'" :style="gapHandle.style">
+                <button
+                    type="button" class="gap-pill" :title="'Gap between this panel and ' + gapHandle.target + ': click to edit, drag to change'" :aria-label="'Gap ' + gapHandle.gap + ' px'"
+                    @pointerdown.stop.prevent="onGapDown" @pointermove="onGapMove" @pointerup="onGapUp" @pointercancel="onGapUp" @keydown.enter="editor.openTab('layout')"
+                >Gap {{ gapHandle.gap }} px</button>
+            </div>
         </div>
         <Teleport v-if="sliceInfo && panelElement" :to="panelElement">
             <SliceGuides :info="sliceInfo" :slice="design.background.slice" :scale="scale" />
         </Teleport>
-        <div class="readout" role="status">X {{ round(offset.x) }} · Y {{ round(offset.y) }} px</div>
+        <div class="readout" role="status">
+            <template v-if="design.layout.attach">attached · gap {{ design.layout.attach.gap }}</template>
+            <template v-else>X {{ round(offset.x) }} · Y {{ round(offset.y) }} px<template v-if="editor.anchorNote.value"> · anchor {{ anchorLabel(editor.anchorNote.value) }}</template></template>
+        </div>
         <FitMarker :fit="fit" />
         <div class="stress-tag" :hidden="!editor.stress.value">Stress test: preview only</div>
         <StyleToolbar
@@ -26,6 +42,7 @@
 // dragged (with snapping guides, Shift for free 1 px moves), nudged with the arrow keys and selected to style it through the
 // floating toolbar; a sliced background shows draggable cap lines while the Style tab is open.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { anchorLabel } from '../../shared/design/anchorLabel';
 import { BACKDROPS } from '../../shared/presets/BACKDROPS';
 import { sliceRegistry } from '../../view/fit/sliceRegistry';
 import type { FitResult } from '../../view/fit/FitResult';
@@ -34,6 +51,11 @@ import { useStageScale } from '../../view/composables/useStageScale';
 import { useEditor } from '../composables/useEditor';
 import { nextSelection } from '../model/nextSelection';
 import { tabForTarget } from '../model/tabForTarget';
+import { attachPlace } from '../../view/attachPlace';
+import { useAttachLayout } from '../../view/composables/useAttachLayout';
+import { ghostTargets } from '../snap/ghostTargets';
+import { inferAttach } from '../snap/inferAttach';
+import type { Ghost } from '../Ghost';
 import { computeSnap } from '../snap/computeSnap';
 import type { SnapResult } from '../snap/SnapResult';
 import type { ToolbarTarget } from '../ToolbarTarget';
@@ -72,6 +94,40 @@ const render = ref<InstanceType<typeof PanelRender> | null>(null);
 const toolbar = ref<InstanceType<typeof StyleToolbar> | null>(null);
 
 const scale = useStageScale(view, () => placeToolbar());
+
+// ---- ghosts: the other panels of the group (or dock panels), dimmed; the draft is laid out against them ----
+const ghostRenders = new Map<string, InstanceType<typeof PanelRender>>();
+const setGhostRender = (id: string, el: unknown) => (el ? ghostRenders.set(id, el as InstanceType<typeof PanelRender>) : ghostRenders.delete(id));
+const ghostIsOn = (key: string) => editor.ghostOn.value.includes(key);
+/** the ghosts that are drawn: the toggled ones, the members of a group (the draft may hang off any of them, directly or through others) and the one the draft is attached to */
+const shownGhosts = computed<Ghost[]>(() =>
+    editor.ghosts.value.filter((g) => ghostIsOn(g.key) || !g.key.startsWith('panel:') || g.key === design.value.layout.attach?.to),
+);
+const layout = useAttachLayout(
+    () => [
+        { id: 'draft', group: 'stage', key: editor.draftKey.value, attach: design.value.layout.attach ?? null, offset: { x: design.value.layout.offsetX, y: design.value.layout.offsetY }, slot: () => slotEl() },
+        ...shownGhosts.value.map((g) => ({
+            id: g.panel.id,
+            group: 'stage',
+            key: g.key,
+            attach: g.panel.design.layout.attach ?? null,
+            offset: { x: g.panel.design.layout.offsetX, y: g.panel.design.layout.offsetY },
+            slot: () => ghostRenders.get(g.panel.id)?.slot ?? null,
+        })),
+    ],
+    () => stage.value,
+);
+/** the frame boxes of the ghosts that are toggled on (what the draft snaps to) */
+const ghostBoxes = () =>
+    shownGhosts.value.filter((g) => ghostIsOn(g.key)).flatMap((g) => {
+        const p = layout.placements.value.get(g.panel.id);
+        return p ? [{ key: g.key, x: p.x, y: p.y, w: p.w, h: p.h }] : [];
+    });
+watch(layout.placements, (m) => {
+    const p = m.get('draft');
+    editor.resolvedBox.value = p ? { x: p.x, y: p.y, w: p.w, h: p.h } : null;
+});
+watch([shownGhosts, () => design.value.layout], () => nextTick(layout.refresh));
 const selected = ref<ToolbarTarget | null>(null);
 const dragging = ref(false);
 const guides = ref<SnapResult['guides']>([]);
@@ -151,6 +207,7 @@ function onFit(result: FitResult) {
 watch(editor.preview, () => {
     const slot = slotEl();
     if (slot) slot.style.display = '';
+    layout.refresh();
 });
 watch(editor.preview, refresh, { flush: 'post' });
 watch([selected, guidesOn], refresh, { flush: 'post' });
@@ -176,6 +233,45 @@ watch(editor.playTick, () => {
 }, { flush: 'post' });
 watch(editor.outTick, () => render.value?.play(false, true));
 
+// ---- the gap between the draft and what it is attached to: a label on the stage you can click (opens the Layout tab) or drag ----
+const gapHandle = computed(() => {
+    const a = design.value.layout.attach;
+    const me = layout.placements.value.get('draft');
+    const g = a && editor.ghosts.value.find((x) => x.key === a.to);
+    const t = g && layout.placements.value.get(g.panel.id);
+    if (!a || !me || !t) return null;
+    const mid = (a0: number, a1: number, b0: number, b1: number) => (Math.max(a0, b0) < Math.min(a1, b1) ? (Math.max(a0, b0) + Math.min(a1, b1)) / 2 : (a0 + a1) / 2);
+    const vertical = a.side === 'above' || a.side === 'below';
+    const from = a.side === 'above' ? me.y + me.h : a.side === 'below' ? t.y + t.h : a.side === 'left' ? me.x + me.w : t.x + t.w;
+    const to = a.side === 'above' ? t.y : a.side === 'below' ? me.y : a.side === 'left' ? t.x : me.x;
+    const cross = vertical ? mid(me.x, me.x + me.w, t.x, t.x + t.w) : mid(me.y, me.y + me.h, t.y, t.y + t.h);
+    const lo = Math.min(from, to);
+    const len = Math.abs(to - from);
+    const style = vertical ? { left: cross + 'px', top: lo + 'px', height: len + 'px' } : { top: cross + 'px', left: lo + 'px', width: len + 'px' };
+    return { vertical, style, gap: a.gap, target: g.name, side: a.side };
+});
+let gapDrag: { x: number; y: number; gap: number } | null = null;
+function onGapDown(e: PointerEvent) {
+    gapDrag = { x: e.clientX, y: e.clientY, gap: design.value.layout.attach?.gap ?? 0 };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+}
+function onGapMove(e: PointerEvent) {
+    const d = gapDrag;
+    const h = gapHandle.value;
+    if (!d || !h) return;
+    // moving the pointer away from the target widens the gap
+    const dx = (e.clientX - d.x) / scale.value;
+    const dy = (e.clientY - d.y) / scale.value;
+    const moved = { above: -dy, below: dy, left: -dx, right: dx }[h.side];
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < CLICK_PX) return;
+    editor.set('layout.attach.gap', Math.round(d.gap + moved));
+}
+function onGapUp(e: PointerEvent) {
+    const d = gapDrag;
+    gapDrag = null;
+    if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < CLICK_PX) editor.openTab('layout');
+}
+
 // ---- pointer: click selects, drag moves ----
 function onDown(e: PointerEvent) {
     const t = e.target as Element;
@@ -188,8 +284,11 @@ function onDown(e: PointerEvent) {
     const layer: ToolbarTarget = t.closest(TITLE_SEL) ? 'title' : t.closest(SUB_SEL) ? 'subtitle' : 'panel';
     // the panel's position with a zero offset: offsetLeft/Top ignore transforms and the `translate` offset
     const slot = slotEl()!;
+    // an attached panel is dragged from where it is attached now
+    const held = attachPlace(editor.preview.value, layout.placements.value) || null;
+    editor.anchorNote.value = null;
     drag = {
-        x: e.clientX, y: e.clientY, ox: l.offsetX, oy: l.offsetY, el, layer, moved: false,
+        x: e.clientX, y: e.clientY, ox: held ? held.x : l.offsetX, oy: held ? held.y : l.offsetY, el, layer, moved: false,
         base: { x: slot.offsetLeft + el.offsetLeft, y: slot.offsetTop + el.offsetTop },
         size: { w: el.offsetWidth, h: el.offsetHeight },
     };
@@ -212,6 +311,7 @@ function position(e: PointerEvent, d: Drag) {
         threshold: SNAP_PX / scale.value,
         shift: e.shiftKey,
         snap: editor.snapOn.value,
+        ghosts: ghostTargets(ghostBoxes(), l.attach),
     });
     // an axis that has not moved keeps its exact offset (no grid drift)
     if (e.clientX === d.x) r.x = d.ox;
@@ -248,7 +348,11 @@ function onEnd(e: PointerEvent) {
     }
     const r = position(e, d);
     if (!selected.value) selected.value = 'panel';
-    editor.setOffset(r.x, r.y, true);
+    editor.setOffset(r.x, r.y, false);
+    const box = { x: d.base.x + r.x, y: d.base.y + r.y, w: d.size.w, h: d.size.h };
+    // dropped with an edge snapped to a ghost's opposite edge: attached to it (Shift, or snapping off, never attaches)
+    const attach = !e.shiftKey && editor.snapOn.value && r.guides.some((g) => g.kind === 'ghost') ? inferAttach(box, ghostBoxes(), design.value.layout.attach) : null;
+    editor.settle(box, attach);
 }
 
 // ---- outside the stage: a click deselects, Escape deselects, arrows nudge ----
@@ -264,6 +368,7 @@ function onDocKeyDown(e: KeyboardEvent) {
         select(null);
         return;
     }
+    if (design.value.layout.attach) return; // an attached panel is moved by dragging it away or by its gap
     const step = e.shiftKey ? 10 : 1;
     const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (!d || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -273,13 +378,24 @@ function onDocKeyDown(e: KeyboardEvent) {
         des.layout.offsetY += d[1];
     });
 }
+/** when the arrow key is let go, the panel may belong to another anchor now */
+function onDocKeyUp(e: KeyboardEvent) {
+    if (!selected.value || design.value.layout.attach || !e.key.startsWith('Arrow') || (e.target as Element).closest?.('input, select, textarea, dialog')) return;
+    const el = panelEl();
+    const slot = slotEl();
+    if (!el || !slot) return;
+    const l = design.value.layout;
+    editor.settle({ x: slot.offsetLeft + el.offsetLeft + l.offsetX, y: slot.offsetTop + el.offsetTop + l.offsetY, w: el.offsetWidth, h: el.offsetHeight });
+}
 onMounted(() => {
     document.addEventListener('pointerdown', onDocPointerDown);
     document.addEventListener('keydown', onDocKeyDown);
+    document.addEventListener('keyup', onDocKeyUp);
 });
 onBeforeUnmount(() => {
     document.removeEventListener('pointerdown', onDocPointerDown);
     document.removeEventListener('keydown', onDocKeyDown);
+    document.removeEventListener('keyup', onDocKeyUp);
 });
 </script>
 
@@ -298,5 +414,14 @@ onBeforeUnmount(() => {
 .stress-tag { position: absolute; z-index: 8; left: 8px; top: 8px; max-width: calc(100% - 16px); padding: 4px 8px; border-radius: 6px; font: 600 12px var(--mono); }
 .stress-tag[hidden] { display: none; }
 .stress-tag { left: auto; right: 8px; background: #2a2f3a; border: 1px solid var(--amber); color: var(--amber); }
+.estage .ghost { opacity: 0.35; filter: saturate(0.25); pointer-events: none; }
+.estage .ghost .panel { pointer-events: none; cursor: default; }
+.estage .ghost.ghost-off { visibility: hidden; }
+.gap-handle { position: absolute; z-index: 7; pointer-events: none; }
+.gap-handle.gap-v { width: 0; border-left: calc(2px * var(--inv)) dashed #38d5ff; }
+.gap-handle.gap-h { height: 0; border-top: calc(2px * var(--inv)) dashed #38d5ff; }
+.gap-pill { position: absolute; pointer-events: auto; cursor: pointer; white-space: nowrap; transform: translate(-50%, -50%); font: 600 calc(12px * var(--inv)) var(--mono); padding: calc(2px * var(--inv)) calc(8px * var(--inv)); border-radius: calc(999px); border: calc(1px * var(--inv)) solid #38d5ff; background: #0b0d11; color: #38d5ff; min-height: 0; }
+.gap-v .gap-pill { left: 0; top: 50%; }
+.gap-h .gap-pill { left: 50%; top: 0; }
 .estage .sel-layer { outline: calc(2px * var(--inv)) dashed var(--amber); outline-offset: calc(3px * var(--inv)); }
 </style>

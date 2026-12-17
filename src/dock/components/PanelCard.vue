@@ -14,7 +14,16 @@
                         <span>{{ part }}</span>
                     </template>
                 </span>
-                <span class="readout" role="timer" :hidden="!readout"><template v-if="readout?.done">Done</template><template v-else>{{ readout?.left }} left</template></span>
+                <span v-if="labels" class="group-line">
+                    <span class="group-chip">{{ labels.group }}</span>
+                    <span v-if="labels.slot" class="slot-chip" title="Members with this slot replace each other">slot: {{ labels.slot }}</span>
+                    <span
+                        v-if="labels.attachedTo" class="attach-note" role="link" tabindex="0" title="Edit the gap and position in the editor"
+                        @click.stop.prevent="editAttach" @keydown.enter.stop.prevent="editAttach"
+                    >↑ attached to {{ labels.attachedTo }}</span>
+                </span>
+                <ToolReadout :panel="panel" :now="dock.now.value" />
+                <StateReadout :panel="panel" :now="dock.now.value" />
             </button>
             <button type="button" class="tally" :aria-pressed="panel.display" :aria-label="`On air: ${panel.name}`" @click="dock.toggleLive(panel.id)">
                 <template v-if="panel.display">LIVE</template><template v-else>OFF</template>
@@ -27,25 +36,30 @@
 </template>
 
 <script setup lang="ts">
-// One rundown card: number, thumbnail (with the text-does-not-fit badge), name, meta line, countdown readout and the
+// One rundown card: number, thumbnail (with the text-does-not-fit badge), name, meta line, tool and state readouts and the
 // LIVE / OFF tally; expanding it shows the card body.
 import { computed, ref } from 'vue';
 import type { Panel } from '../../shared/model/Panel';
 import type { FitResult } from '../../view/fit/FitResult';
 import { useDock } from '../composables/useDock';
-import { countdownReadout } from '../model/countdownReadout';
+import { groupLabels } from '../model/groupLabels';
 import { metaParts } from '../model/metaParts';
 import PanelThumb from '../../ui/thumb/PanelThumb.vue';
 import CardBody from './CardBody.vue';
+import StateReadout from './StateReadout.vue';
+import ToolReadout from './ToolReadout.vue';
 import AlertIcon from './icons/AlertIcon.vue';
 
 const props = defineProps<{ panel: Panel; index: number; total: number; selected: boolean }>();
 const dock = useDock();
 
+function editAttach() {
+    location.href = 'editor.html?panel=' + encodeURIComponent(props.panel.id) + '&tab=layout';
+}
+const labels = computed(() => groupLabels(dock.state.value, props.panel));
 const fit = ref<FitResult | null>(null);
 // shrunk or scrolling text still reads fine: only cut-off text is a problem
 const cutOff = computed(() => !!fit.value && fit.value.overflow && fit.value.cut);
-const readout = computed(() => countdownReadout(props.panel, dock.now.value));
 </script>
 
 <style lang="scss">
@@ -61,6 +75,13 @@ const readout = computed(() => countdownReadout(props.panel, dock.now.value));
 .name { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meta { display: flex; gap: 6px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; }
 .meta > span:first-child, .meta > span:nth-child(3), .meta > span:nth-child(5) { overflow: hidden; text-overflow: ellipsis; }
+.state-readout { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.state-readout[hidden] { display: none; }
+.group-line { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; min-width: 0; font-size: 11px; white-space: nowrap; }
+.group-chip { flex: none; padding: 0 6px; border-radius: 999px; background: #232a3a; border: 1px solid #36405a; color: #a9b8e8; font-size: 10.5px; line-height: 16px; }
+.attach-note { color: var(--muted); overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.attach-note:hover, .attach-note:focus-visible { color: var(--amber); text-decoration: underline; }
+.slot-chip { flex: none; padding: 0 6px; border-radius: 999px; border: 1px dashed #36405a; color: var(--muted); font-size: 10.5px; line-height: 16px; }
 .readout { display: block; margin-top: 2px; font-family: var(--mono); font-size: 11px; color: var(--amber); font-variant-numeric: tabular-nums; }
 .tally {
     flex: none; min-width: 70px; height: 44px; border-radius: 8px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; font-weight: 500;

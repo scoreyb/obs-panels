@@ -10,4 +10,6 @@ export interface Toolset {
     stop(): void;
     values(): Record<string, unknown>;
     lookup(name: string): unknown;
+    /** the plain value of a tool value or setting (a duration is a number, not formatted), for conditions */
+    raw(name: string): unknown;
 }

@@ -6,6 +6,9 @@ import { panelFromDesign } from '../../shared/model/panelFromDesign';
 import { StateStore } from '../../shared/sync/StateStore';
 import type { Dock } from '../Dock';
 import type { DockFilter } from '../DockFilter';
+import { measureBoxes } from '../../view/measureBoxes';
+import { addGroup } from '../mutations/addGroup';
+import { dependentsOf } from '../../shared/group/dependentsOf';
 import { cueNext } from '../mutations/cueNext';
 import { duplicatePanel } from '../mutations/duplicatePanel';
 import { hideAll } from '../mutations/hideAll';
@@ -26,8 +29,12 @@ export function useDockStore(): Dock {
             state.value = s;
             if (selected.value && !s.panels.some((p) => p.id === selected.value)) selected.value = null;
         },
+        onTicker(panelId, entries) {
+            tickerPlaying.value = new Map(tickerPlaying.value).set(panelId, entries);
+        },
         onError: (message) => (error.value = message),
     });
+    const tickerPlaying = shallowRef(new Map<string, { id: string; text: string }[]>());
     const state = shallowRef(store.state);
 
     const timer = setInterval(() => (now.value = Date.now()), READOUT_MS);
@@ -56,21 +63,36 @@ export function useDockStore(): Dock {
                 if (p) mutator(p);
             });
         },
-        duplicate(id) {
+        async duplicate(id) {
+            const original = state.value.panels.find((p) => p.id === id);
+            // a copy of a grouped panel leaves the group where it is: that needs the positions the view would give the group
+            const boxes = original?.group ? await measureBoxes(state.value.panels.filter((p) => p.group?.instanceId === original.group!.instanceId)).catch(() => undefined) : undefined;
             let copy: string | null = null;
-            store.update((s) => (copy = duplicatePanel(s, id)));
+            store.update((s) => (copy = duplicatePanel(s, id, boxes)));
             if (copy) selected.value = copy;
         },
         move: (id, direction) => store.update((s) => movePanel(s, id, direction)),
-        remove: (id) => store.update((s) => removePanel(s, id)),
+        async remove(id) {
+            const panel = state.value.panels.find((p) => p.id === id);
+            // panels attached to the one that goes stay where they are
+            const boxes = panel && dependentsOf(state.value.panels, panel).length ? await measureBoxes(state.value.panels.filter((p) => p.group?.instanceId === panel.group!.instanceId)).catch(() => undefined) : undefined;
+            store.update((s) => removePanel(s, id, boxes));
+        },
+        addGroup(group, ref) {
+            let ids: string[] = [];
+            store.update((s) => (ids = addGroup(s, group, ref)));
+            selected.value = ids[0] ?? null;
+        },
+        tickerPlaying,
         addPanel: (presetId) => add(defaultPanel(presetId)),
         addFromDesign: (entry: LibraryEntry) => add(panelFromDesign(entry)),
         cueNext: () => store.update(cueNext),
         hideAll: () => store.update(hideAll),
-        importAll(panels, designs) {
+        importAll(panels, designs, groups = []) {
             store.update((s) => {
                 s.panels.push(...panels);
                 s.designs.push(...designs);
+                s.groups.push(...groups);
             });
         },
         clearAll() {

@@ -1,3 +1,4 @@
+import type { GroupEntry } from '../group/GroupEntry';
 import type { LibraryEntry } from './LibraryEntry';
 import type { Panel } from './Panel';
 
@@ -11,4 +12,6 @@ export interface AppState {
     cue: number;
     panels: Panel[];
     designs: LibraryEntry[];
+    /** saved groups */
+    groups: GroupEntry[];
 }

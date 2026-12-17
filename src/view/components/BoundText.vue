@@ -18,13 +18,13 @@ export default defineComponent({
     },
     setup(props) {
         const ctx = inject(PanelContextKey)!;
-        const bound = hasTokens(props.template);
+        const bound = computed(() => hasTokens(props.template));
         const text = computed(() => {
-            if (bound && ctx.needsTick.value) void ctx.tick.value;
+            if (bound.value && ctx.needsTick.value) void ctx.tick.value;
             return props.map(renderTemplate(props.template, ctx.lookup));
         });
         // the box is measured again only when the shape of the text changed, not when digits merely tick
-        if (bound) watch(text, (now, before) => { if (shapeOf(now) !== shapeOf(before)) ctx.requestFit(); }, { flush: 'post' });
+        watch(text, (now, before) => { if (shapeOf(now) !== shapeOf(before)) ctx.requestFit(); }, { flush: 'post' });
         return () => createTextVNode(text.value);
     },
 });

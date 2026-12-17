@@ -1,5 +1,8 @@
 import type { Ref, ShallowRef } from 'vue';
 import type { AppState } from '../shared/model/AppState';
+import type { GroupMember } from '../shared/group/GroupMember';
+import type { GroupRef } from '../shared/group/GroupRef';
+import type { GroupEntry } from '../shared/group/GroupEntry';
 import type { LibraryEntry } from '../shared/model/LibraryEntry';
 import type { Panel } from '../shared/model/Panel';
 import type { DockFilter } from './DockFilter';
@@ -27,8 +30,12 @@ export interface Dock {
     remove(id: string): void;
     addPanel(presetId: string): void;
     addFromDesign(entry: LibraryEntry): void;
+    /** add a hidden panel per member of a group (one group instance) */
+    addGroup(group: { members: GroupMember[] }, ref: GroupRef): void;
+    /** the ticker entries the view reports to have on each ticker's track, by panel id */
+    tickerPlaying: Readonly<ShallowRef<Map<string, { id: string; text: string }[]>>>;
     cueNext(): void;
     hideAll(): void;
-    importAll(panels: Panel[], designs: LibraryEntry[]): void;
+    importAll(panels: Panel[], designs: LibraryEntry[], groups?: GroupEntry[]): void;
     clearAll(): void;
 }

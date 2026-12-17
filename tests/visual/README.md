@@ -1,6 +1,6 @@
 # Visual regression tests
 
-Pixel baselines of the app as built from the v2-rewrite code (40 shots), so a rewrite can be checked mechanically.
+Pixel baselines of the app as built from the v2-rewrite code (47 shots), so a rewrite can be checked mechanically.
 
 ## Run
 ```bash
@@ -25,13 +25,21 @@ Open `contact-sheet.html` to review all baselines. Failures write actual/expecte
 ## Fixtures (`fixtures/`, frozen JSON, already normalised)
 - `dock.json`: 7 panels. Classic (live), Ribbon, Glass (live), Neon (live; design params topic/minutes/mood/big, a countdown tool `cd` and a counter tool `votes`, count 3, text uses `{cd.remaining|mm:ss}`), Ticker, Badge, and "Outline Overflowing" (clip, long text: shows the overflow warning badge). Library: 2 saved designs. Cue 1.
 - `presets.json`: the nine built-in presets as hidden panels; specs switch one (or all) live.
+- `view-sizes.json`: classic (bottom left), glass (top right) and ticker live, for the non-16:9 view shots (`view-size-tall` 1100x950, `view-size-ultrawide` 2560x800).
 - `view-fullframe|overflow-shrink|overflow-clip|overflow-scroll|countdown.json`: single live panels for those cases.
 - `editor-slice.json`: one panel with a custom SVG background and fit "slice" (so slice guides show).
 
+- `view-news-stack.json`: the News stack preset group as three live panels of one group instance (ticker, name box, tag). `editor-group.json`: the same panels hidden, plus the saved group `gnews` (the editor opens `?panel=pnews-name` or `?group=gnews`).
+
 ## Specs
 - `dock.spec.ts` (420x1000): default, expanded cards (neon with Settings+Counters, classic, ticker, badge), Live filter, preset sheet, import/export sheet, empty, link-failed ("View not responding", deterministic because no view is open).
-- `view.spec.ts` (1920x1080): 9 presets, all live together, fullframe, overflow shrink/clip/scroll, countdown text.
+- `view.spec.ts` (1920x1080): 9 presets, all live together, fullframe, overflow shrink/clip/scroll, countdown text; plus two other window sizes.
 - `editor.spec.ts` (1440x950): default, tabs Style/Shape/Text/Layout/Motion, Fields (param + tool), toolbar for Panel and Title, stress test, slice guides, import dialog, a panel opened with `?panel=`, ticker layout tab.
+- `groups.spec.ts`: the News stack in the view at 1920x1080 and 2560x800 (the ticker spans the real width, the boxes follow its top), the editor with ghosts on, and a saved group open in the editor.
+- `groups-dock.spec.ts` (420x1000): adding a group from the preset sheet, the group chips and "attached to" lines, changing the look keeps the attachment, duplicating a member and deleting a target convert to absolute positions.
+- `groups-drag.spec.ts`: dragging against a ghost attaches (Shift does not), the gap can be typed, saving groups both dock panels, Detach. (Ghosts of other dock panels are offered with `?ghosts=1`.)
+- `groups-live.spec.ts`: a taller ticker (Shape tab height) pushes the stacked boxes up in a view open in another page.
+- `ticker.spec.ts`: real timers; editing and adding ticker entries in the dock does not touch the running track until its loop wraps (same element, animation not reset), then the next loop plays them; the dock statuses go Queued, then On air.
 - `demo.spec.ts` (1440x900): demo.html, full page.
 
 ## Rule for the Vue rewrite

@@ -6,7 +6,7 @@ import ParamField from '../../src/ui/components/ParamField.vue';
 import { checkDuration } from '../../src/ui/fields/checkDuration';
 import { checkNumber } from '../../src/ui/fields/checkNumber';
 import { anchorLabel } from '../../src/shared/design/anchorLabel';
-import { countdownReadout } from '../../src/dock/model/countdownReadout';
+import { toolReadout } from '../../src/dock/model/toolReadout';
 import { hexOf } from '../../src/ui/model/hexOf';
 import { metaParts } from '../../src/dock/model/metaParts';
 import { splitLines } from '../../src/ui/model/splitLines';
@@ -96,13 +96,13 @@ test('card meta line and anchor labels', () => {
 test('countdown readout: only for a live panel with a countdown', () => {
     const p = defaultPanel('classic');
     p.design.tools = [{ id: 'cd', kind: 'countdown', duration: 600 }];
-    assert.equal(countdownReadout(p, 1000), null); // off air
+    assert.equal(toolReadout(p, 1000), null); // off air
     p.display = true;
     p.shownAt = 1000;
-    assert.deepEqual(countdownReadout(p, 1000 + 60_000), { done: false, left: '09:00' });
-    assert.deepEqual(countdownReadout(p, 1000 + 700_000), { done: true, left: '00:00' });
+    assert.deepEqual(toolReadout(p, 1000 + 60_000), { kind: 'countdown', done: false, text: '09:00' });
+    assert.deepEqual(toolReadout(p, 1000 + 700_000), { kind: 'countdown', done: true, text: '00:00' });
     p.design.tools = [];
-    assert.equal(countdownReadout(p, 1000), null);
+    assert.equal(toolReadout(p, 1000), null);
 });
 
 test('settings input checks', () => {

@@ -9,5 +9,5 @@ export function defaultPanel(presetId = 'classic'): Panel {
     const preset = getPreset(presetId);
     const design = structuredClone(preset.design);
     const content = normalizeContentFor(design, preset.sampleContent);
-    return { id: newId(), name: deriveName(design, content), display: false, autoHide: 0, shownAt: null, toolState: {}, content, design };
+    return { id: newId(), name: deriveName(design, content), display: false, autoHide: 0, shownAt: null, toolState: {}, designRef: { kind: 'preset', id: preset.id }, content, design };
 }

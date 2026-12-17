@@ -15,7 +15,7 @@ import { normalizeHex } from '../../src/editor/model/normalizeHex';
 import { optionLines } from '../../src/editor/model/optionLines';
 import { parseOptions } from '../../src/editor/model/parseOptions';
 import { renameTokenInContent } from '../../src/editor/model/renameTokenInContent';
-import { sameDesign } from '../../src/editor/model/sameDesign';
+import { sameLook as sameDesign } from '../../src/shared/designref/sameLook';
 import { setPath } from '../../src/editor/model/setPath';
 import { steppedValue } from '../../src/editor/model/steppedValue';
 import { stressContent } from '../../src/editor/model/stressContent';

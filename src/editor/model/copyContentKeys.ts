@@ -1,3 +1,4 @@
+import { withTickerEntries } from '../../shared/ticker/withTickerEntries';
 import type { PanelContent } from '../../shared/model/PanelContent';
 
 /**
@@ -11,6 +12,7 @@ export function copyContentKeys(target: PanelContent, source: PanelContent, keys
             const id = k.slice(6);
             if (id in source.params) target.params[id] = structuredClone(source.params[id]);
             else delete target.params[id];
-        } else (target as unknown as Record<string, unknown>)[k] = (source as unknown as Record<string, unknown>)[k];
+        } else if (k === 'tickerEntries') withTickerEntries(target, structuredClone(source.tickerEntries));
+        else (target as unknown as Record<string, unknown>)[k] = (source as unknown as Record<string, unknown>)[k];
     }
 }
