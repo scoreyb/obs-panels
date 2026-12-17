@@ -29,7 +29,6 @@ export function createToolbar(ctx) {
     const syncers = [];
     const textKeys = () => KEYS[layer === 'subtitle' ? 'subtitle' : 'title'];
 
-    const chip = h('button', { type: 'button', class: 'tb-chip', title: 'Open this layer\'s settings', onClick: () => ctx.onChip && ctx.onChip(layer) });
     const swatch = (label, get, set) => {
         const input = h('input', { type: 'color', class: 'tb-colour', 'aria-label': label, title: label, onInput: (e) => set(e.target.value) });
         syncers.push(() => (input.value = hex(get())));
@@ -78,32 +77,49 @@ export function createToolbar(ctx) {
                 onClick: (e) => { if (e.detail === 0) set(clamp(get() + dir * step)); },
             }, text);
         };
-        return h('span', { class: 'tb-group', role: 'group', 'aria-label': label, title: label },
-            iconName ? icon(iconName, label) : null, button(-1, '−'), input, unit ? h('span', { class: 'tb-unit', 'aria-hidden': 'true' }, unit) : null, button(1, '+'));
+        return h('span', { class: 'tb-group' },
+            button(-1, '−'), input, unit ? h('span', { class: 'tb-unit', 'aria-hidden': 'true' }, unit) : null, button(1, '+'));
     };
 
+    // A capsule groups one property: its icon (or glyph) and every control that edits it.
+    const capsule = (label, lead, ...controls) => h('div', { class: 'tb-cap', role: 'group', 'aria-label': label, title: label }, lead, ...controls);
+    const glyph = (text, cls = '') => h('span', { class: 'tb-glyph ' + cls, 'aria-hidden': 'true' }, text);
+
     // panel controls
-    const panelGroup = h('div', { class: 'tb-section', role: 'group', 'aria-label': 'Panel' },
-        icon('bucket', 'Background colour'), swatch('Background colour', () => design.background.colour, (v) => ctx.mutate((d) => (d.background.colour = v))),
-        icon('border', 'Border colour'), swatch('Border colour', () => design.shape.border.colour, (v) => ctx.mutate((d) => { d.shape.border.colour = v; if (d.shape.border.width === 0) { d.shape.border.width = 6; if (d.shape.border.sides === 'none') d.shape.border.sides = 'all'; } })),
-        stepper('Border thickness', () => design.shape.border.width, (v) => ctx.mutate((d) => { d.shape.border.width = v; if (v > 0 && d.shape.border.sides === 'none') d.shape.border.sides = 'all'; }), 0, 40, { unit: 'px', iconName: 'thickness' }),
-        stepper('Corner radius', () => (design.shape.corners ? design.shape.corners[0] : design.shape.radius), (v) => ctx.mutate((d) => { d.shape.radius = v; d.shape.corners = null; }), 0, MAX_RADIUS, { unit: 'px', iconName: 'radius', step: 2 }));
+    const panelGroup = h('div', { class: 'tb-section', role: 'group', 'aria-label': 'Panel style' },
+        capsule('Background', icon('bucket', 'Background'),
+            swatch('Background colour', () => design.background.colour, (v) => ctx.mutate((d) => (d.background.colour = v)))),
+        capsule('Border', icon('border', 'Border'),
+            swatch('Border colour', () => design.shape.border.colour, (v) => ctx.mutate((d) => { d.shape.border.colour = v; if (d.shape.border.width === 0) { d.shape.border.width = 6; if (d.shape.border.sides === 'none') d.shape.border.sides = 'all'; } })),
+            stepper('Border thickness', () => design.shape.border.width, (v) => ctx.mutate((d) => { d.shape.border.width = v; if (v > 0 && d.shape.border.sides === 'none') d.shape.border.sides = 'all'; }), 0, 40, { unit: 'px' })),
+        capsule('Corner radius', icon('radius', 'Corner radius'),
+            stepper('Corner radius', () => (design.shape.corners ? design.shape.corners[0] : design.shape.radius), (v) => ctx.mutate((d) => { d.shape.radius = v; d.shape.corners = null; }), 0, MAX_RADIUS, { unit: 'px', step: 2 })));
 
     // text controls
     const font = h('select', { class: 'tb-select', 'aria-label': 'Font', onChange: (e) => ctx.mutate((d) => (d.type[textKeys().font] = e.target.value)) }, Object.entries(FONTS).map(([k, v]) => h('option', { value: k }, v.label)));
     syncers.push(() => (font.value = design.type[textKeys().font]));
     const size = stepper('Text size', () => design.type[textKeys().size], (v) => ctx.mutate((d) => (d.type[textKeys().size] = Math.min(textKeys().max, v))), 8, 300, { unit: 'px', step: 2 });
-    const textGroup = h('div', { class: 'tb-section', role: 'group', 'aria-label': 'Text' },
-        font,
-        size,
-        swatch('Text colour', () => design.type[textKeys().colour], (v) => ctx.mutate((d) => (d.type[textKeys().colour] = v))),
-        toggle('Bold', 'B', () => design.type[textKeys().weight] >= 700, (on) => ctx.mutate((d) => (d.type[textKeys().weight] = on ? 700 : 400)), 'tb-b'),
-        toggle('Italic', 'I', () => design.type[textKeys().italic], (on) => ctx.mutate((d) => (d.type[textKeys().italic] = on)), 'tb-i'),
-        toggle('Uppercase', 'AA', () => design.type[textKeys().upper], (on) => ctx.mutate((d) => (d.type[textKeys().upper] = on))));
+    const textColour = swatch('Text colour', () => design.type[textKeys().colour], (v) => ctx.mutate((d) => (d.type[textKeys().colour] = v)));
+    const colourGlyph = glyph('A', 'tb-glyph-a');
+    syncers.push(() => colourGlyph.style.setProperty('--u', hex(design.type[textKeys().colour])));
+    const textGroup = h('div', { class: 'tb-section', role: 'group', 'aria-label': 'Text style' },
+        capsule('Font', font),
+        capsule('Text size', glyph('Aa'), size),
+        capsule('Text colour', colourGlyph, textColour),
+        capsule('Text style',
+            toggle('Bold', 'B', () => design.type[textKeys().weight] >= 700, (on) => ctx.mutate((d) => (d.type[textKeys().weight] = on ? 700 : 400)), 'tb-b'),
+            toggle('Italic', 'I', () => design.type[textKeys().italic], (on) => ctx.mutate((d) => (d.type[textKeys().italic] = on)), 'tb-i'),
+            toggle('Uppercase', 'AA', () => design.type[textKeys().upper], (on) => ctx.mutate((d) => (d.type[textKeys().upper] = on)))));
+
+    // target switch: what the toolbar is styling (follows clicks on the stage)
+    const TARGETS = [['panel', 'Panel'], ['title', 'Title'], ['subtitle', 'Subtitle']];
+    const targetBtns = TARGETS.map(([id, text]) => h('button', { type: 'button', class: 'tb-target', 'aria-pressed': 'false', onClick: () => { ctx.onTarget && ctx.onTarget(id); ctx.onChip && ctx.onChip(id); } }, text));
+    const targets = h('div', { class: 'tb-targets', role: 'group', 'aria-label': 'Style which part' }, ...targetBtns);
 
     const close = h('button', { type: 'button', class: 'tb-btn tb-close', 'aria-label': 'Deselect (Esc)', title: 'Deselect (Esc)', onClick: () => ctx.onClose && ctx.onClose() },
         svg('svg', { width: 14, height: 14, viewBox: '0 0 16 16', 'aria-hidden': 'true' }, svg('path', { ...P, 'stroke-width': 1.8, d: 'M4 4l8 8M12 4l-8 8' })));
-    const el = h('div', { class: 'stoolbar', role: 'toolbar', 'aria-label': 'Style the selected layer', hidden: true }, chip, panelGroup, textGroup, close);
+    const head = h('div', { class: 'tb-head' }, targets, close);
+    const el = h('div', { class: 'stoolbar', role: 'toolbar', 'aria-label': 'Style the selected layer', hidden: true }, head, panelGroup, textGroup);
 
     return {
         el,
@@ -111,7 +127,9 @@ export function createToolbar(ctx) {
         sync(d, which) {
             design = d;
             layer = which;
-            chip.textContent = which === 'panel' ? 'Panel' : which === 'title' ? 'Title' : 'Subtitle';
+            TARGETS.forEach(([id], i) => targetBtns[i].setAttribute('aria-pressed', String(id === which)));
+            panelGroup.hidden = which !== 'panel';
+            textGroup.hidden = which === 'panel';
             syncers.forEach((fn) => fn());
         },
         /** Place above (or below) a screen rect, clamped inside the view's box. */

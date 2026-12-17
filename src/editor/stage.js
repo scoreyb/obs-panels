@@ -23,7 +23,7 @@ export function createStage(ctx) {
     const readout = h('div', { class: 'readout', role: 'status' });
     const marker = h('div', { class: 'fit-marker', role: 'status', hidden: true });
     const stressTag = h('div', { class: 'stress-tag', hidden: true }, 'Stress test: preview only');
-    const toolbar = createToolbar({ mutate: (fn, opts) => ctx.mutate(fn, opts), onChip: (layer) => ctx.openTab(layer === 'panel' ? 'style' : 'text'), onClose: () => select(null) });
+    const toolbar = createToolbar({ mutate: (fn, opts) => ctx.mutate(fn, opts), onChip: (layer) => ctx.openTab(layer === 'panel' ? 'style' : 'text'), onClose: () => select(null), onTarget: (layer) => select(layer) });
     const view = h('div', { class: 'view', 'data-mode': 'scene', tabindex: 0, 'aria-label': 'Stage preview. Click the panel to select it, arrow keys nudge.' }, stage, readout, marker, stressTag, toolbar.el);
     let scale = 1;
     let mode = 'scene';
