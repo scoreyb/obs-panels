@@ -10,8 +10,24 @@
         <div class="mono-label rail-sub" :hidden="!library.length">YOUR DESIGNS</div>
         <div class="rail-list" :hidden="!library.length">
             <div v-for="e in library" :key="e.id" class="rail-row">
-                <RailItem :panel="samplePanel(e.design, e.sampleContent)" :name="e.name" :pressed="design.presetId === null && sameDesign(design, e.design)" @click="editor.pickEntry(e)">Saved design</RailItem>
+                <RailItem :panel="samplePanel(e.design, e.sampleContent)" :name="e.name" :pressed="editor.origin.value?.kind === 'custom' && editor.origin.value.id === e.id" @click="editor.pickEntry(e)">Saved design</RailItem>
                 <ConfirmButton class="btn-small btn-danger rail-del" :aria-label="'Delete saved design ' + e.name" title="Delete saved design" @confirm="editor.deleteEntry(e.id)">
+                    ✕
+                    <template #armed>Sure?</template>
+                </ConfirmButton>
+            </div>
+        </div>
+        <div class="mono-label rail-sub" :hidden="!editor.groups.value.length">YOUR GROUPS</div>
+        <div class="rail-list" :hidden="!editor.groups.value.length">
+            <div v-for="g in editor.groups.value" :key="g.id" class="rail-row">
+                <a class="rail-item" :href="'editor.html?group=' + encodeURIComponent(g.id)" :aria-current="editor.groupDraft?.value.ref?.id === g.id ? 'true' : undefined" :aria-pressed="editor.groupDraft?.value.ref?.id === g.id">
+                    <GroupThumb class="rail-thumb" :members="g.members" />
+                    <span class="rail-text">
+                        <span class="rail-name">{{ g.name }}</span>
+                        <span class="rail-note">Group · {{ g.members.length }} panels</span>
+                    </span>
+                </a>
+                <ConfirmButton class="btn-small btn-danger rail-del" :aria-label="'Delete saved group ' + g.name" title="Delete saved group" @confirm="editor.deleteGroup(g.id)">
                     ✕
                     <template #armed>Sure?</template>
                 </ConfirmButton>
@@ -31,7 +47,7 @@ import ConfirmButton from '../../ui/components/ConfirmButton.vue';
 import { PRESETS } from '../../shared/presets/PRESETS';
 import { samplePanel } from '../../shared/presets/samplePanel';
 import { useEditor } from '../composables/useEditor';
-import { sameDesign } from '../model/sameDesign';
+import GroupThumb from '../../ui/thumb/GroupThumb.vue';
 import LayerList from './LayerList.vue';
 import RailItem from './RailItem.vue';
 
@@ -51,6 +67,7 @@ const presetPanels = PRESETS.map((p) => samplePanel(p.design, p.sampleContent));
 .rail-row .rail-item { flex: 1; min-width: 0; }
 .rail-del { align-self: center; min-width: 36px; }
 .rail-item { display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 8px; background: transparent; border: 1px solid var(--line); text-align: left; min-height: 44px; color: var(--text); }
+.rail a.rail-item { text-decoration: none; }
 .rail-item[aria-pressed='true'] { background: #1c2029; border-color: var(--amber); }
 .rail .rail-thumb { width: 54px; }
 .rail-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

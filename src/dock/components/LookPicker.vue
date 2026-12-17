@@ -4,7 +4,7 @@
             <div class="chips" role="group" aria-label="Look">
                 <button
                     v-for="(pr, i) in PRESETS" :key="pr.id" type="button" class="chip" :title="pr.name" :aria-label="'Look: ' + pr.name"
-                    :aria-pressed="panel.design.presetId === pr.id" @click="pick(pr.id)"
+                    :aria-pressed="lookPressed(panel, 'preset', pr.id)" @click="pick(pr.id)"
                 >
                     <PanelThumb class="chip-thumb" :panel="presetSamples[i]" />
                     <span>{{ pr.name }}</span>
@@ -15,7 +15,7 @@
                 <div class="chips" role="group" aria-label="Your designs">
                     <button
                         v-for="entry in library" :key="entry.id" type="button" class="chip" :title="entry.name"
-                        :aria-label="'Look: ' + entry.name" aria-pressed="false" @click="pickDesign(entry)"
+                        :aria-label="'Look: ' + entry.name" :aria-pressed="lookPressed(panel, 'custom', entry.id)" @click="pickDesign(entry)"
                     >
                         <PanelThumb class="chip-thumb" :panel="samplePanel(entry.design, entry.sampleContent)" />
                         <span>{{ entry.name }}</span>
@@ -36,6 +36,7 @@ import { applyDesign } from '../../shared/presets/applyDesign';
 import { applyPreset } from '../../shared/presets/applyPreset';
 import { samplePanel } from '../../shared/presets/samplePanel';
 import PanelThumb from '../../ui/thumb/PanelThumb.vue';
+import { lookPressed } from '../model/lookPressed';
 import { useDock } from '../composables/useDock';
 import FieldRow from './FieldRow.vue';
 
@@ -55,7 +56,7 @@ function pick(presetId: string) {
 }
 
 function pickDesign(entry: LibraryEntry) {
-    dock.edit(props.panel.id, (p) => applyDesign(p, entry.design, entry.sampleContent || undefined));
+    dock.edit(props.panel.id, (p) => applyDesign(p, entry.design, entry.sampleContent || undefined, { kind: 'custom', id: entry.id }));
     emit('changed');
 }
 </script>

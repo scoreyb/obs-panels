@@ -1,6 +1,6 @@
 <template>
-    <div ref="slot" class="slot" :style="slotStyle">
-        <PanelBox :key="signature" :panel="built" />
+    <div ref="slot" class="slot" :class="{ pending: place === null }" :style="slotStyle">
+        <PanelBox :key="key" :panel="built" :place="place" :smooth="smooth" />
     </div>
 </template>
 
@@ -8,11 +8,13 @@
 // Renders one panel (content + design) in the 1920x1080 frame and plays its in/out animations.
 // Used by the view; the dock thumbnails and the editor stage use it too (`static` for a panel that is simply shown).
 // All user text goes in as text nodes; the only markup that is ever imported is custom SVG, and only after sanitizeSvg().
-// The panel is rebuilt (its PanelBox remounted) whenever its design, content, shownAt or tool state change.
+// The panel is rebuilt (its PanelBox remounted) whenever its design, content, shownAt or tool state change, or when another of
+// the design's states starts to hold (then the old box cross-fades into the new one).
 
-import { computed, onBeforeUnmount, onMounted, onUpdated, provide, shallowRef, watch } from 'vue';
-import { FRAME } from '../../shared/design/FRAME';
+import { computed, ref, onBeforeUnmount, onMounted, onUpdated, provide, shallowRef, watch } from 'vue';
 import type { Panel } from '../../shared/model/Panel';
+import { applyState } from '../../shared/states/applyState';
+import { matchState } from '../../shared/states/matchState';
 import { createToolset } from '../../tools/createToolset';
 import type { Toolset } from '../../tools/Toolset';
 import { PanelPlayer } from '../animation/PanelPlayer';
@@ -20,10 +22,12 @@ import { FLEX } from '../FLEX';
 import { anchorParts } from '../anchorParts';
 import { useToolTicker } from '../composables/useToolTicker';
 import { PanelFitter } from '../fit/PanelFitter';
+import { prefersReducedMotion } from '../prefersReducedMotion';
 import type { SliceController } from '../fit/SliceController';
 import { sliceRegistry } from '../fit/sliceRegistry';
 import type { PanelContext } from '../PanelContext';
 import { PanelContextKey } from '../PanelContextKey';
+import { panelStructure } from '../panelStructure';
 import PanelBox from './PanelBox.vue';
 
 const props = withDefaults(
@@ -38,40 +42,80 @@ const props = withDefaults(
         animate?: boolean;
         /** shown at all times, without animation, whatever panel.display says */
         static?: boolean;
+        /** show this state (an index into design.states) instead of the one that holds now; -1 is the panel's own text */
+        forceState?: number | null;
+        /** where an attached panel goes (see PanelBox); null while the group layout has not placed it yet (it stays invisible); absent when not attached */
+        place?: { x: number; y: number } | null;
+        /** hiding keeps the panel laid out (invisible) instead of removing it, so panels attached to it can be positioned */
+        keepLayout?: boolean;
     }>(),
-    { zIndex: 1, scroll: true, ticking: true, animate: true, static: false },
+    { zIndex: 1, scroll: true, ticking: true, animate: true, static: false, forceState: null, place: undefined, keepLayout: false },
 );
-const emit = defineEmits<{ fit: [result: NonNullable<PanelFitter['result']>] }>();
+const emit = defineEmits<{ fit: [result: NonNullable<PanelFitter['result']>]; built: []; ticker: [entries: { id: string; text: string }[]] }>();
+
+/** how long one state fades into the next */
+const STATE_FADE_MS = 250;
 
 const slot = shallowRef<HTMLElement | null>(null);
 
 // ---- what the panel looks like: rebuilt when this changes ----
-const signature = computed(() => JSON.stringify([props.panel.design, props.panel.content, props.panel.shownAt, props.panel.toolState]));
-const built = shallowRef(props.panel);
+const baseSignature = computed(() => JSON.stringify([props.panel.design, props.panel.content, props.panel.shownAt, props.panel.toolState]));
 // tools measure time from when the panel was shown; a panel never shown starts counting when first drawn
 const firstSeen = Date.now();
 
-function makeToolset(panel: Panel): Toolset {
-    const set = createToolset(panel.design, panel, { shownAt: typeof panel.shownAt === 'number' ? panel.shownAt : firstSeen });
-    set.start();
-    return set;
-}
-const toolset = shallowRef<Toolset>(makeToolset(props.panel));
+let running: Toolset | null = null;
+/** the tools run again from scratch whenever the design, content, shownAt or tool state change */
+const toolset = computed<Toolset>(() => {
+    void baseSignature.value;
+    running?.stop();
+    const panel = props.panel;
+    running = createToolset(panel.design, panel, { shownAt: typeof panel.shownAt === 'number' ? panel.shownAt : firstSeen });
+    running.start();
+    return running;
+});
 const needsTick = computed(() => props.ticking && toolset.value.needsTick);
 
 let fitter: PanelFitter | null = null;
+let fadeIn = false;
 /** the fitter belongs to the slot element, so it exists once the component is mounted */
 const getFitter = (): PanelFitter => (fitter ??= new PanelFitter(slot.value!, () => built.value));
 let pendingSlice: SliceController | null = null;
 let rebuilt = true;
 
-const visible = () => !!slot.value && slot.value.style.display !== 'none' && slot.value.isConnected;
-const ticker = useToolTicker(() => needsTick.value && visible());
+const visible = () => !!slot.value && slot.value.style.display !== 'none' && slot.value.style.visibility !== 'hidden' && slot.value.isConnected;
+// a panel a state has taken off the view keeps ticking while it is on air, so it comes back when the state stops holding
+const ticker = useToolTicker(() => needsTick.value && !!slot.value && slot.value.isConnected && (visible() || props.panel.display));
+
+// ---- states: the first state of the design that holds decides which of the panel's fields are replaced ----
+const states = () => props.panel.design.states;
+/** the state that holds (-1 for none), judged again with every tick of the clock */
+const matched = computed(() => {
+    void ticker.tick.value;
+    if (props.forceState !== null) return props.forceState >= 0 && props.forceState < states().length ? props.forceState : -1;
+    return states().length ? matchState(states(), toolset.value.raw) : -1;
+});
+/** a state that hides the panel in the view (never in a static render, which is always shown) */
+const hidden = computed(() => !props.static && !!states()[matched.value]?.hide);
+let lastShown = -1;
+/** the state whose text is drawn: while the panel is hidden by a state it keeps the text it had, so its exit does not change under it */
+const drawn = computed(() => (hidden.value ? lastShown : (lastShown = matched.value)));
+const effective = (): Panel => {
+    const state = states()[drawn.value];
+    return state ? { ...props.panel, content: applyState(props.panel.content, state) } : props.panel;
+};
+const signature = computed(() => baseSignature.value + '|' + drawn.value);
+const built = shallowRef(effective());
+/** the boxes are remounted only when this changes; other changes are patched into them */
+const boxKey = (panel: Panel, state: number) => panelStructure(panel) + '|' + state;
+const key = computed(() => boxKey(built.value, drawn.value));
+let lastKey = key.value;
+let lastBase = baseSignature.value;
 
 const context: PanelContext = {
     lookup: (name) => toolset.value.lookup(name),
     tick: ticker.tick,
     needsTick,
+    playing: (entries) => emit('ticker', entries),
     requestFit() {
         const f = getFitter();
         f.needsFit = true;
@@ -84,21 +128,51 @@ const context: PanelContext = {
 provide(PanelContextKey, context);
 
 watch(signature, () => {
-    toolset.value.stop();
-    toolset.value = makeToolset(props.panel);
-    built.value = props.panel;
+    const onlyState = baseSignature.value === lastBase;
+    lastBase = baseSignature.value;
+    const next = effective();
+    // text, settings and tool values that changed leave the boxes alone: their bound text updates in place
+    if (boxKey(next, drawn.value) === lastKey) {
+        built.value = next;
+        return;
+    }
+    lastKey = boxKey(next, drawn.value);
+    if (onlyState && !props.static) crossfade();
+    built.value = next;
     rebuilt = true;
     if (fitter) fitter.needsFit = true;
 }, { flush: 'pre' });
+
+/** the old box stays on top as a copy that fades out while the new one fades in (see afterBuild) */
+function crossfade() {
+    const el = slot.value;
+    const old = el?.firstElementChild as HTMLElement | null;
+    if (!el || !old || !visible() || prefersReducedMotion()) return;
+    const copy = old.cloneNode(true) as HTMLElement;
+    copy.setAttribute('aria-hidden', 'true');
+    Object.assign(copy.style, { position: 'absolute', left: old.offsetLeft + 'px', top: old.offsetTop + 'px', width: old.offsetWidth + 'px', height: old.offsetHeight + 'px', margin: '0' });
+    el.appendChild(copy);
+    const gone = () => copy.remove();
+    copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: STATE_FADE_MS, easing: 'ease', fill: 'forwards' }).onfinish = gone;
+    setTimeout(gone, STATE_FADE_MS + 150);
+    fadeIn = true;
+}
+
+// ---- moves of an attached panel glide, but its first placement does not ----
+const smooth = ref(false);
+watch(() => props.place, (p) => {
+    if (p && !smooth.value) setTimeout(() => (smooth.value = true), 60);
+}, { immediate: true });
 
 // ---- the slot: the safe area the panel is anchored in ----
 const slotStyle = computed(() => {
     const L = props.panel.design.layout;
     const [row, col] = anchorParts(L.anchor);
     const full = L.kind === 'fullframe';
-    const sx = full ? 0 : (FRAME.width * L.safeMargin) / 100;
-    const sy = full ? 0 : (FRAME.height * L.safeMargin) / 100;
-    return { left: sx + 'px', right: sx + 'px', top: sy + 'px', bottom: sy + 'px', justifyContent: FLEX[col], alignItems: FLEX[row], zIndex: String(props.zIndex) };
+    // a share of the frame, which fills the whole browser source
+    const sx = full ? '0px' : L.safeMargin + '%';
+    const sy = full ? '0px' : L.safeMargin + '%';
+    return { left: sx, right: sx, top: sy, bottom: sy, justifyContent: FLEX[col], alignItems: FLEX[row], zIndex: String(props.zIndex) };
 });
 
 // ---- showing and hiding ----
@@ -113,6 +187,7 @@ function play(entering: boolean, animate = props.animate) {
 /** what has to happen once a freshly built PanelBox is in the DOM */
 function afterBuild() {
     const f = getFitter();
+    emit('built');
     if (rebuilt) {
         rebuilt = false;
         const p = slot.value!.firstElementChild as HTMLElement | null;
@@ -123,24 +198,31 @@ function afterBuild() {
         pendingSlice = null;
         ticker.refresh();
     }
+    if (fadeIn) {
+        fadeIn = false;
+        (slot.value!.firstElementChild as HTMLElement | null)?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: STATE_FADE_MS, easing: 'ease' });
+    }
     f.ensureFit();
 }
 
 onMounted(() => {
     const el = slot.value!;
-    el.style.display = 'none';
+    if (props.keepLayout) el.style.visibility = 'hidden';
+    else el.style.display = 'none';
     const f = getFitter();
     f.scroll = props.scroll;
-    player = new PanelPlayer(el, f, () => ticker.refresh());
+    player = new PanelPlayer(el, f, () => ticker.refresh(), () => props.keepLayout);
     el.addEventListener('panelfit', ((e: CustomEvent) => emit('fit', e.detail)) as EventListener);
     afterBuild();
-    if (props.static || props.panel.display) play(true, props.static ? false : props.animate);
+    if (wanted()) play(true, props.static ? false : props.animate);
 });
 
 onUpdated(afterBuild);
 
-watch(() => props.panel.display, (on) => {
-    if (props.static || on === shown) return;
+/** on screen: always when static, else when the panel is on air and no state hides it */
+const wanted = () => props.static || (props.panel.display && !hidden.value);
+watch(wanted, (on) => {
+    if (on === shown) return;
     play(on);
 });
 
@@ -150,7 +232,7 @@ watch(() => props.scroll, (v) => {
 
 onBeforeUnmount(() => {
     player?.dispose();
-    toolset.value.stop();
+    running?.stop();
     fitter?.dispose();
 });
 
@@ -176,6 +258,7 @@ defineExpose({
 // Panel rendering. Everything is laid out in a 1920x1080 frame (see ViewApp). These rules are global on purpose:
 // the text fitter adds classes (wrap, single, clamped, scroll-x...) to the panel it measures.
 
+.slot.pending { visibility: hidden !important; }
 .slot {
     position: absolute;
     display: flex;
@@ -194,6 +277,8 @@ defineExpose({
     -webkit-font-smoothing: antialiased;
 }
 .panel.svgish { overflow: visible; }
+.panel.glide { transition: translate 300ms cubic-bezier(0.3, 0, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .panel.glide { transition: none; } }
 
 .panel .bg { @include fill-parent; border-radius: inherit; pointer-events: none; }
 .panel .bg.clipped { overflow: hidden; }

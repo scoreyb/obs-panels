@@ -9,11 +9,13 @@ import { BASE_DESIGN } from '../../src/shared/design/BASE_DESIGN';
 import { FITS } from '../../src/shared/design/FITS';
 import { LAYOUT_KINDS } from '../../src/shared/design/LAYOUT_KINDS';
 import { OVERFLOWS } from '../../src/shared/design/OVERFLOWS';
+import { parseGroupFile } from '../../src/shared/designfile/parseGroupFile';
 import { parseDesignFile } from '../../src/shared/designfile/parseDesignFile';
 
 const doc = readFileSync(new URL('../../docs/AI_DESIGN_SKILL.md', import.meta.url), 'utf8');
 const blocks = [...doc.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => m[1]);
-const examples = blocks.filter((b) => /"design"\s*:\s*\{\s*\n\s*"layout"/.test(b));
+const examples = blocks.filter((b) => /"design"\s*:\s*\{\s*\n\s*"layout"/.test(b) && !b.includes('obs-panels/group'));
+const groupExamples = blocks.filter((b) => b.includes('"format": "obs-panels/group"'));
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const quotes = (s) => s.replace(/"/g, "'").replace(/\s+/g, ' ').trim();
@@ -71,4 +73,26 @@ test('the sliced chevron example is really sliced and growing', () => {
     // the caps match the artwork: 12 and 40 units of a 400 unit viewBox
     assert.equal(parsed.design.background.slice.left, (12 / 400) * 100);
     assert.equal(parsed.design.background.slice.right, (40 / 400) * 100);
+});
+
+test('the guide has a group example and it imports and normalises to itself', () => {
+    assert.ok(groupExamples.length >= 1, 'no group example in the guide');
+    for (const block of groupExamples) {
+        const raw = JSON.parse(block);
+        assert.equal(raw.version, 5);
+        const parsed = parseGroupFile(block);
+        assert.equal(parsed.name, raw.name);
+        assert.deepEqual(parsed.members.map((m) => m.memberId), raw.members.map((m) => m.memberId));
+        raw.members.forEach((m, i) => {
+            assert.deepEqual(diff(m.design, parsed.members[i].design), [], m.memberId);
+            assert.deepEqual(diff(m.sampleContent || {}, parsed.members[i].sampleContent || {}), [], m.memberId);
+        });
+        // the attachments all survive (none points nowhere or in a loop)
+        assert.equal(parsed.members.filter((m) => m.design.layout.attach).length, raw.members.filter((m) => m.design.layout?.attach).length);
+    }
+});
+
+test('the guide documents the attach fields and group format', () => {
+    for (const w of ['layout.attach', 'obs-panels/group', 'tickerEntries', 'slot', 'collapse', 'above', 'below', 'start', 'center']) assert.ok(doc.includes(w), `the guide never mentions ${w}`);
+    for (const f of ['to', 'side', 'align', 'gap']) assert.ok(doc.includes('| `' + f + '` |'), `no table row for attach.${f}`);
 });

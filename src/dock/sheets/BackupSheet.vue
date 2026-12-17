@@ -50,8 +50,8 @@ function doExport() {
 
 function doImport() {
     try {
-        const { panels, designs } = parseImportAll(json.value);
-        dock.importAll(panels, designs);
+        const { panels, designs, groups } = parseImportAll(json.value);
+        dock.importAll(panels, designs, groups);
         outcome.value = { kind: 'imported', panels: panels.length, designs: designs.length };
     } catch (e) {
         outcome.value = { kind: 'failed', reason: (e as Error).message };

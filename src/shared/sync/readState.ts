@@ -20,7 +20,9 @@ export function readState(raw: unknown): AppState {
         const rp = rawPanels.get(panel.id);
         if (!rp || !isObj(rp.design)) continue; // not there, or a v2 panel that was migrated
         carryUnknown(rp, panel);
+        if (!panel.group) delete panel.group;
         carryUnknown(rp.content, panel.content);
+        if (panel.designRef) carryUnknown(rp.designRef, panel.designRef);
         carryDesign(rp.design, panel.design);
     }
 
@@ -32,6 +34,23 @@ export function readState(raw: unknown): AppState {
         carryUnknown(rd, entry);
         carryDesign(rd.design, entry.design);
         if (entry.sampleContent) carryUnknown(rd.sampleContent, entry.sampleContent);
+    }
+
+    const rawGroups = new Map<string, Record<string, unknown>>();
+    for (const g of Array.isArray(raw.groups) ? raw.groups : []) if (isObj(g) && typeof g.id === 'string' && !rawGroups.has(g.id)) rawGroups.set(g.id, g);
+    for (const group of state.groups) {
+        const rg = rawGroups.get(group.id);
+        if (!rg) continue;
+        carryUnknown(rg, group);
+        const rawMembers = new Map<string, Record<string, unknown>>();
+        for (const m of Array.isArray(rg.members) ? rg.members : []) if (isObj(m) && typeof m.memberId === 'string') rawMembers.set(m.memberId, m);
+        for (const member of group.members) {
+            const rm = rawMembers.get(member.memberId);
+            if (!rm) continue;
+            carryUnknown(rm, member);
+            carryDesign(rm.design, member.design);
+            if (member.sampleContent) carryUnknown(rm.sampleContent, member.sampleContent);
+        }
     }
     return state;
 }

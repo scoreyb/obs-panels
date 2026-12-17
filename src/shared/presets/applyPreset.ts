@@ -9,5 +9,5 @@ import { getPreset } from './getPreset';
  */
 export function applyPreset(panel: Panel, id: string): Panel {
     const preset = getPreset(id);
-    return applyDesign(panel, preset.design, preset.sampleContent);
+    return applyDesign(panel, preset.design, preset.sampleContent, { kind: 'preset', id: preset.id });
 }

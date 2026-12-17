@@ -73,7 +73,13 @@ export class StateStore {
             }
             case 'ping':
                 // only the view answers: the dock uses pongs to tell whether a view is alive
-                if (this.role === 'view') this.transport.send('pong', { via, to: msg.id });
+                if (this.role === 'view') {
+                    this.transport.send('pong', { via, to: msg.id });
+                    this.handlers.onPing?.();
+                }
+                break;
+            case 'ticker':
+                if (Array.isArray(msg.entries) && typeof msg.panelId === 'string') this.handlers.onTicker?.(msg.panelId, msg.entries as { id: string; text: string }[]);
                 break;
             case 'pong':
                 this.link.lastPong = Date.now();
@@ -100,6 +106,11 @@ export class StateStore {
     start() {
         this.handlers.onState(this.current, 'init');
         this.transport.send('hello', { state: this.current });
+    }
+
+    /** tell the other pages which entries a ticker has on its track (not part of the state; not stored) */
+    publishTicker(panelId: string, entries: { id: string; text: string }[]) {
+        this.transport.send('ticker', { panelId, entries });
     }
 
     ping() {

@@ -14,4 +14,5 @@ export const BASE_DESIGN: BaseDesign = {
     animation: { in: 'slide', out: 'mirror', duration: 600, easing: 'expo-out', stagger: 80, loop: false, tickerSpeed: 120 },
     params: [],
     tools: [],
+    states: [],
 };

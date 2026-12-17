@@ -7,6 +7,7 @@
         </div>
         <p class="muted" role="status">
             <template v-if="outcome?.kind === 'added'">Added “{{ outcome.name }}” to your designs.</template>
+            <template v-else-if="outcome?.kind === 'added-group'">Added the group “{{ outcome.name }}” ({{ outcome.members }} panels) to your groups.</template>
             <template v-else-if="outcome?.kind === 'failed'">Import failed: {{ outcome.reason }}</template>
         </p>
     </ModalSheet>
@@ -17,10 +18,12 @@
 import { ref } from 'vue';
 import ModalSheet from '../../ui/sheets/ModalSheet.vue';
 import { libraryEntryFromFile } from '../../shared/designfile/libraryEntryFromFile';
+import { groupEntryFromFile } from '../../shared/designfile/groupEntryFromFile';
+import { parseGroupFile } from '../../shared/designfile/parseGroupFile';
 import { parseDesignFile } from '../../shared/designfile/parseDesignFile';
 import { useEditor } from '../composables/useEditor';
 
-type Outcome = { kind: 'added'; name: string } | { kind: 'failed'; reason: string };
+type Outcome = { kind: 'added'; name: string } | { kind: 'added-group'; name: string; members: number } | { kind: 'failed'; reason: string };
 
 const emit = defineEmits<{ close: [] }>();
 const editor = useEditor();
@@ -34,6 +37,13 @@ function onFile(e: Event) {
 
 function add() {
     try {
+        // a group file adds a saved group, a design file a saved design
+        if (/"format"\s*:\s*"obs-panels\/group"/.test(text.value)) {
+            const group = groupEntryFromFile(parseGroupFile(text.value));
+            editor.addGroupEntry(group);
+            outcome.value = { kind: 'added-group', name: group.name, members: group.members.length };
+            return;
+        }
         const entry = libraryEntryFromFile(parseDesignFile(text.value));
         editor.addEntry(entry);
         outcome.value = { kind: 'added', name: entry.name };

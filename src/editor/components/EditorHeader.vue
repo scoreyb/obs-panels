@@ -2,8 +2,8 @@
     <header class="ehead">
         <a class="back" href="config.html"><span aria-hidden="true">‹ </span>Dock</a>
         <div class="title-block">
-            <label class="mono-label" for="design-name">DESIGN</label>
-            <input id="design-name" class="name-input" type="text" :value="editor.name.value" aria-label="Design name" @input="editor.rename(($event.target as HTMLInputElement).value)" />
+            <label class="mono-label" for="design-name"><template v-if="editor.groupMode">GROUP</template><template v-else>DESIGN</template></label>
+            <input id="design-name" class="name-input" type="text" :value="editor.name.value" :aria-label="editor.groupMode ? 'Group name' : 'Design name'" @input="editor.rename(($event.target as HTMLInputElement).value)" />
         </div>
         <span class="status" role="status">
             <template v-if="editor.status.value === 'new'">New design</template>
@@ -12,13 +12,16 @@
             <template v-else-if="editor.status.value === 'live-unsaved'">Live updating · unsaved</template>
             <template v-else-if="editor.status.value === 'saved-panel'">Saved · synced to view</template>
             <template v-else-if="editor.status.value === 'saved-design'">Saved to your designs</template>
+            <template v-else-if="editor.status.value === 'saved-group'">Saved group “{{ editor.savedName.value }}” · updated {{ editor.savedCount.value }} <template v-if="editor.savedCount.value === 1">panel</template><template v-else>panels</template></template>
+            <template v-else-if="editor.status.value === 'saved-updated'">Saved · updated {{ editor.savedCount.value }} <template v-if="editor.savedCount.value === 1">panel</template><template v-else>panels</template></template>
             <template v-else>Saved “{{ editor.savedName.value }}” to your designs</template>
         </span>
         <div class="head-actions">
             <button type="button" class="btn btn-small" @click="editor.replay()">▶ Preview in</button>
             <button type="button" class="btn btn-small" @click="editor.previewOut()">Preview out</button>
             <button type="button" class="btn btn-small" @click="emit('export')">Export .obspanel</button>
-            <button type="button" class="btn btn-small" @click="emit('save-as')">Save as preset</button>
+            <button v-if="!editor.groupMode" type="button" class="btn btn-small" @click="emit('save-as')">Save as preset</button>
+            <button v-if="isCustom && !editor.groupMode" type="button" class="btn btn-small" @click="emit('duplicate')">Duplicate design</button>
             <button type="button" class="btn btn-small btn-amber" @click="editor.save()">Save design</button>
         </div>
     </header>
@@ -26,10 +29,13 @@
 
 <script setup lang="ts">
 // The editor's header: back to the dock, the design's name, what happened last, and the actions on the draft.
+import { computed } from 'vue';
 import { useEditor } from '../composables/useEditor';
 
 const editor = useEditor();
-const emit = defineEmits<{ export: []; 'save-as': [] }>();
+const emit = defineEmits<{ export: []; 'save-as': []; duplicate: [] }>();
+/** the draft started from a saved design, which can be copied */
+const isCustom = computed(() => editor.origin.value?.kind === 'custom' && editor.library.value.some((e) => e.id === editor.origin.value?.id));
 </script>
 
 <style lang="scss">

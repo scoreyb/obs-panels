@@ -241,5 +241,5 @@ test('design files carry tools; older files import with none', () => {
     assert.deepEqual(parsed.design.tools, design.tools);
     assert.deepEqual(parseDesignFile(JSON.stringify({ format: 'obs-panels/design', version: 3, design: {} })).design.tools, []);
     const evil = parseDesignFile(JSON.stringify({ format: 'obs-panels/design', version: 4, design: { tools: [{ id: 'x', kind: 'shell', cmd: 'rm -rf /' }, { id: 'ok', kind: 'clock', format: '<script>' }] } }));
-    assert.deepEqual(evil.design.tools, [{ id: 'ok', kind: 'clock', format: '24h', seconds: false }]);
+    assert.deepEqual(evil.design.tools, [{ id: 'ok', kind: 'clock', format: '24h', seconds: false, panelSettings: [] }]);
 });

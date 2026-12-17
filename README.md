@@ -43,6 +43,15 @@ On Linux, browser docks are not available under Wayland; run OBS under X11 (XWay
   it to your library; **Export .obspanel** saves a design to a file you can import elsewhere.
 - A design can declare **fields** (design editor, *Fields* tab): settings such as a number, duration, choice or toggle that show up
   under *Settings* on each panel in the dock. Use them in text as `{name}` (or `{name|mm:ss}`, `{name|upper}`...).
+- *Tools* (countdown, rotate, counter...) add live values; a tool setting marked **Set on dock** in the editor (a rotate tool's items, a countdown's length) is filled in per panel on the dock. *States* change the text (or hide the panel) while a condition such as `clock.done` holds.
+- **Groups** (*+ From preset*, bottom of the sheet) add several panels at once that sit relative to each other, like the *News stack*: a
+  ticker, a name box stacked on it and a LIVE tag stacked on that. A panel can be **attached** to another one (above, below, left or
+  right of it, a fixed gap apart, lined up at its start, centre or end), so if the one underneath gets taller the others follow. In the
+  design editor, switch on **Ghosts** (the other panels of the group, shown dimmed) and drag a panel so its edge meets a ghost's
+  opposite edge to attach it; the Layout tab's *Attached to* section sets the target, side, alignment and gap, and *Detach* keeps the
+  position. Saved groups are under *Your groups* in the editor, where *Save design* saves the whole group. Groups export as `.obspanel` files too.
+- A ticker's headlines are **entries** in the dock (a text box and an on/off switch each; new ones start off). Edits only reach the
+  screen when the ticker's current loop wraps, so the scroll never jumps while you type; each row says *On air*, *Queued · next loop* or *Off*.
 - *Import / export* backs up all panels and designs as JSON and imports them again.
 - [docs/PLACEHOLDERS_AND_TOOLS.md](docs/PLACEHOLDERS_AND_TOOLS.md) lists every placeholder, tool setting and value, and all
   formats: numbers, durations, date and time patterns such as `{clock.date|dd/mm/yyyy}`, and text case.
@@ -62,7 +71,7 @@ npm test            # unit tests (Vitest)
 npm run typecheck   # vue-tsc for the app and the tests
 npm run build       # type-check, then one self-contained html per page in dist/
 npm run watch       # Vite dev server at http://127.0.0.1:8080/config.html, /editor.html, /view.html and /demo.html (all presets)
-npm run test:visual # builds, then compares 40 screenshots with tests/visual/__screenshots__ (see tests/visual/README.md)
+npm run test:visual # builds, then compares the screenshots with tests/visual/__screenshots__ (see tests/visual/README.md)
 ```
 `npm run build` writes `config.html`, `editor.html`, `view.html` and `demo.html` to `dist/`. Each is a single file with its script,
 styles and fonts inlined (`vite-plugin-singlefile`), so it also works from `file://` in OBS.

@@ -11,6 +11,7 @@
     </div>
     <NumberControl label="Offset X" path="layout.offsetX" :min="-1920" :max="1920" :step="8" />
     <NumberControl label="Offset Y" path="layout.offsetY" :min="-1080" :max="1080" :step="8" />
+    <AttachControls />
     <RangeControl label="Safe margin" path="layout.safeMargin" :min="0" :max="25" :step="0.5" unit="%" />
     <ChipsControl label="Text align" path="layout.align" :options="[['left', 'Left'], ['center', 'Centre'], ['right', 'Right']]" />
     <ChipsControl label="Vertical" path="layout.valign" :options="[['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']]" />
@@ -35,6 +36,7 @@ import { ANCHORS } from '../../../shared/design/ANCHORS';
 import { reanchor } from '../../../shared/design/reanchor';
 import { resolveOverflow } from '../../../shared/design/resolveOverflow';
 import { useEditor } from '../../composables/useEditor';
+import AttachControls from './AttachControls.vue';
 import ChipsControl from '../controls/ChipsControl.vue';
 import NumberControl from '../controls/NumberControl.vue';
 import RangeControl from '../controls/RangeControl.vue';

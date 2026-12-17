@@ -5,6 +5,10 @@ export interface StoreHandlers {
     onState(state: AppState, origin: 'local' | 'remote' | 'init'): void;
     /** commands such as reload */
     onCommand?(name: string, payload?: unknown): void;
+    /** the view says which ticker entries are on the track of a panel */
+    onTicker?(panelId: string, entries: { id: string; text: string }[]): void;
+    /** the dock asked whether the view is alive (the view may answer with what it is showing) */
+    onPing?(): void;
     /** persistence problems */
     onError?(message: string): void;
 }

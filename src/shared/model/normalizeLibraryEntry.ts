@@ -9,6 +9,7 @@ import { normalizeContentFor } from './normalizeContentFor';
 export function normalizeLibraryEntry(raw?: unknown): LibraryEntry {
     const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
     const design = normalizeDesign({ ...((r.design as object) || {}), presetId: null });
+    delete design.layout.attach;
     return {
         id: typeof r.id === 'string' && r.id ? r.id : newId(),
         name: typeof r.name === 'string' && r.name.trim() ? r.name.trim().slice(0, 100) : 'Untitled design',

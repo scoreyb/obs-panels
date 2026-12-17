@@ -1,0 +1,710 @@
+{
+ "schema": 2,
+ "rev": 1,
+ "cue": 0,
+ "panels": [
+  {
+   "id": "pnews-ticker",
+   "name": "Ticker",
+   "display": false,
+   "autoHide": 0,
+   "shownAt": null,
+   "toolState": {},
+   "designRef": null,
+   "group": {
+    "instanceId": "inews",
+    "groupRef": {
+     "kind": "custom",
+     "id": "gnews"
+    },
+    "memberId": "ticker"
+   },
+   "content": {
+    "title": "",
+    "subtitle": "",
+    "body": "",
+    "items": [],
+    "tickerEntries": [
+     {
+      "id": "e1",
+      "text": "Stage two of the rollout starts on Friday",
+      "enabled": true
+     },
+     {
+      "id": "e2",
+      "text": "Questions? Drop them in chat with #ask",
+      "enabled": true
+     },
+     {
+      "id": "e3",
+      "text": "Full release notes are in the description",
+      "enabled": true
+     }
+    ],
+    "tickerItems": [
+     "Stage two of the rollout starts on Friday",
+     "Questions? Drop them in chat with #ask",
+     "Full release notes are in the description"
+    ],
+    "label": "NEWS",
+    "logo": "",
+    "image": "",
+    "imageWidth": 400,
+    "params": {},
+    "toolSettings": {}
+   },
+   "design": {
+    "presetId": null,
+    "layout": {
+     "kind": "ticker",
+     "anchor": "bottom-left",
+     "offsetX": 0,
+     "offsetY": 0,
+     "width": 100,
+     "height": 136,
+     "safeMargin": 0,
+     "align": "left",
+     "valign": "middle",
+     "paddingX": 0,
+     "paddingY": 0,
+     "overflow": "auto",
+     "minScale": 0.6,
+     "scrollSpeed": 60,
+     "maxHeight": 0
+    },
+    "shape": {
+     "radius": 0,
+     "corners": null,
+     "border": {
+      "width": 0,
+      "colour": "#f5b947",
+      "sides": "none"
+     },
+     "shadow": false,
+     "clip": "none"
+    },
+    "background": {
+     "type": "solid",
+     "colour": "#111318",
+     "colour2": "#1e293b",
+     "opacity": 100,
+     "angle": 135,
+     "image": "",
+     "svg": "",
+     "scrim": false,
+     "fit": "stretch",
+     "slice": {
+      "top": 0,
+      "right": 20,
+      "bottom": 0,
+      "left": 10
+     }
+    },
+    "type": {
+     "titleFont": "condensed",
+     "bodyFont": "sans",
+     "titleSize": 80,
+     "subtitleSize": 52,
+     "titleColour": "#ffffff",
+     "subtitleColour": "#e8eaef",
+     "titleWeight": 400,
+     "subtitleWeight": 400,
+     "letterSpacing": 0.06,
+     "subtitleSpacing": 0,
+     "uppercase": false,
+     "subtitleUppercase": false,
+     "titleItalic": false,
+     "subtitleItalic": false
+    },
+    "accent": "#d93636",
+    "animation": {
+     "in": "slide",
+     "out": "mirror",
+     "duration": 600,
+     "easing": "expo-out",
+     "stagger": 80,
+     "loop": true,
+     "tickerSpeed": 120
+    },
+    "params": [],
+    "tools": [],
+    "states": []
+   }
+  },
+  {
+   "id": "pnews-name",
+   "name": "Name",
+   "display": false,
+   "autoHide": 0,
+   "shownAt": null,
+   "toolState": {},
+   "designRef": null,
+   "group": {
+    "instanceId": "inews",
+    "groupRef": {
+     "kind": "custom",
+     "id": "gnews"
+    },
+    "memberId": "name"
+   },
+   "content": {
+    "title": "Alex Rivera",
+    "subtitle": "Host · The Weekly Build",
+    "body": "",
+    "items": [],
+    "tickerEntries": [],
+    "tickerItems": [],
+    "label": "",
+    "logo": "",
+    "image": "",
+    "imageWidth": 400,
+    "params": {},
+    "toolSettings": {}
+   },
+   "design": {
+    "presetId": null,
+    "layout": {
+     "kind": "box",
+     "anchor": "bottom-left",
+     "offsetX": 19,
+     "offsetY": -54,
+     "width": "auto",
+     "height": 0,
+     "safeMargin": 5,
+     "align": "left",
+     "valign": "middle",
+     "paddingX": 72,
+     "paddingY": 40,
+     "overflow": "auto",
+     "minScale": 0.6,
+     "scrollSpeed": 60,
+     "maxHeight": 0,
+     "attach": {
+      "to": "ticker",
+      "side": "above",
+      "align": "start",
+      "gap": 16
+     }
+    },
+    "shape": {
+     "radius": 0,
+     "corners": null,
+     "border": {
+      "width": 20,
+      "colour": "#d93636",
+      "sides": "left"
+     },
+     "shadow": true,
+     "clip": "none"
+    },
+    "background": {
+     "type": "solid",
+     "colour": "#111318",
+     "colour2": "#1e293b",
+     "opacity": 100,
+     "angle": 135,
+     "image": "",
+     "svg": "",
+     "scrim": false,
+     "fit": "stretch",
+     "slice": {
+      "top": 0,
+      "right": 20,
+      "bottom": 0,
+      "left": 10
+     }
+    },
+    "type": {
+     "titleFont": "condensed",
+     "bodyFont": "sans",
+     "titleSize": 92,
+     "subtitleSize": 46,
+     "titleColour": "#ffffff",
+     "subtitleColour": "#e8eaef",
+     "titleWeight": 400,
+     "subtitleWeight": 400,
+     "letterSpacing": 0.04,
+     "subtitleSpacing": 0,
+     "uppercase": false,
+     "subtitleUppercase": false,
+     "titleItalic": false,
+     "subtitleItalic": false
+    },
+    "accent": "#d93636",
+    "animation": {
+     "in": "slide",
+     "out": "mirror",
+     "duration": 600,
+     "easing": "expo-out",
+     "stagger": 80,
+     "loop": false,
+     "tickerSpeed": 120
+    },
+    "params": [],
+    "tools": [],
+    "states": []
+   }
+  },
+  {
+   "id": "pnews-tag",
+   "name": "Tag",
+   "display": false,
+   "autoHide": 0,
+   "shownAt": null,
+   "toolState": {},
+   "designRef": null,
+   "group": {
+    "instanceId": "inews",
+    "groupRef": {
+     "kind": "custom",
+     "id": "gnews"
+    },
+    "memberId": "tag"
+   },
+   "content": {
+    "title": "LIVE · {clock.time}",
+    "subtitle": "",
+    "body": "",
+    "items": [],
+    "tickerEntries": [],
+    "tickerItems": [],
+    "label": "",
+    "logo": "",
+    "image": "",
+    "imageWidth": 400,
+    "params": {},
+    "toolSettings": {}
+   },
+   "design": {
+    "presetId": null,
+    "layout": {
+     "kind": "box",
+     "anchor": "bottom-left",
+     "offsetX": 0,
+     "offsetY": 0,
+     "width": "auto",
+     "height": 0,
+     "safeMargin": 5,
+     "align": "left",
+     "valign": "middle",
+     "paddingX": 36,
+     "paddingY": 12,
+     "overflow": "auto",
+     "minScale": 0.6,
+     "scrollSpeed": 60,
+     "maxHeight": 0,
+     "attach": {
+      "to": "name",
+      "side": "above",
+      "align": "start",
+      "gap": 8
+     }
+    },
+    "shape": {
+     "radius": 6,
+     "corners": null,
+     "border": {
+      "width": 0,
+      "colour": "#f5b947",
+      "sides": "none"
+     },
+     "shadow": false,
+     "clip": "none"
+    },
+    "background": {
+     "type": "solid",
+     "colour": "#d93636",
+     "colour2": "#1e293b",
+     "opacity": 100,
+     "angle": 135,
+     "image": "",
+     "svg": "",
+     "scrim": false,
+     "fit": "stretch",
+     "slice": {
+      "top": 0,
+      "right": 20,
+      "bottom": 0,
+      "left": 10
+     }
+    },
+    "type": {
+     "titleFont": "condensed",
+     "bodyFont": "sans",
+     "titleSize": 48,
+     "subtitleSize": 46,
+     "titleColour": "#ffffff",
+     "subtitleColour": "#4b5160",
+     "titleWeight": 400,
+     "subtitleWeight": 400,
+     "letterSpacing": 0.08,
+     "subtitleSpacing": 0,
+     "uppercase": false,
+     "subtitleUppercase": false,
+     "titleItalic": false,
+     "subtitleItalic": false
+    },
+    "accent": "#d93636",
+    "animation": {
+     "in": "fade",
+     "out": "mirror",
+     "duration": 400,
+     "easing": "expo-out",
+     "stagger": 80,
+     "loop": false,
+     "tickerSpeed": 120
+    },
+    "params": [],
+    "tools": [
+     {
+      "id": "clock",
+      "kind": "clock",
+      "format": "24h",
+      "seconds": false,
+      "panelSettings": [
+       "format"
+      ]
+     }
+    ],
+    "states": []
+   }
+  }
+ ],
+ "designs": [],
+ "groups": [
+  {
+   "id": "gnews",
+   "name": "News stack",
+   "members": [
+    {
+     "memberId": "ticker",
+     "name": "Ticker",
+     "design": {
+      "presetId": null,
+      "layout": {
+       "kind": "ticker",
+       "anchor": "bottom-left",
+       "offsetX": 0,
+       "offsetY": 0,
+       "width": 100,
+       "height": 136,
+       "safeMargin": 0,
+       "align": "left",
+       "valign": "middle",
+       "paddingX": 0,
+       "paddingY": 0,
+       "overflow": "auto",
+       "minScale": 0.6,
+       "scrollSpeed": 60,
+       "maxHeight": 0
+      },
+      "shape": {
+       "radius": 0,
+       "corners": null,
+       "border": {
+        "width": 0,
+        "colour": "#f5b947",
+        "sides": "none"
+       },
+       "shadow": false,
+       "clip": "none"
+      },
+      "background": {
+       "type": "solid",
+       "colour": "#111318",
+       "colour2": "#1e293b",
+       "opacity": 100,
+       "angle": 135,
+       "image": "",
+       "svg": "",
+       "scrim": false,
+       "fit": "stretch",
+       "slice": {
+        "top": 0,
+        "right": 20,
+        "bottom": 0,
+        "left": 10
+       }
+      },
+      "type": {
+       "titleFont": "condensed",
+       "bodyFont": "sans",
+       "titleSize": 80,
+       "subtitleSize": 52,
+       "titleColour": "#ffffff",
+       "subtitleColour": "#e8eaef",
+       "titleWeight": 400,
+       "subtitleWeight": 400,
+       "letterSpacing": 0.06,
+       "subtitleSpacing": 0,
+       "uppercase": false,
+       "subtitleUppercase": false,
+       "titleItalic": false,
+       "subtitleItalic": false
+      },
+      "accent": "#d93636",
+      "animation": {
+       "in": "slide",
+       "out": "mirror",
+       "duration": 600,
+       "easing": "expo-out",
+       "stagger": 80,
+       "loop": true,
+       "tickerSpeed": 120
+      },
+      "params": [],
+      "tools": [],
+      "states": []
+     },
+     "sampleContent": {
+      "title": "",
+      "subtitle": "",
+      "body": "",
+      "items": [],
+      "tickerEntries": [
+       {
+        "id": "e1",
+        "text": "Stage two of the rollout starts on Friday",
+        "enabled": true
+       },
+       {
+        "id": "e2",
+        "text": "Questions? Drop them in chat with #ask",
+        "enabled": true
+       },
+       {
+        "id": "e3",
+        "text": "Full release notes are in the description",
+        "enabled": true
+       }
+      ],
+      "tickerItems": [
+       "Stage two of the rollout starts on Friday",
+       "Questions? Drop them in chat with #ask",
+       "Full release notes are in the description"
+      ],
+      "label": "NEWS",
+      "logo": "",
+      "image": "",
+      "imageWidth": 400,
+      "params": {},
+      "toolSettings": {}
+     }
+    },
+    {
+     "memberId": "name",
+     "name": "Name",
+     "design": {
+      "presetId": null,
+      "layout": {
+       "kind": "box",
+       "anchor": "bottom-left",
+       "offsetX": 19,
+       "offsetY": -54,
+       "width": "auto",
+       "height": 0,
+       "safeMargin": 5,
+       "align": "left",
+       "valign": "middle",
+       "paddingX": 72,
+       "paddingY": 40,
+       "overflow": "auto",
+       "minScale": 0.6,
+       "scrollSpeed": 60,
+       "maxHeight": 0,
+       "attach": {
+        "to": "ticker",
+        "side": "above",
+        "align": "start",
+        "gap": 16
+       }
+      },
+      "shape": {
+       "radius": 0,
+       "corners": null,
+       "border": {
+        "width": 20,
+        "colour": "#d93636",
+        "sides": "left"
+       },
+       "shadow": true,
+       "clip": "none"
+      },
+      "background": {
+       "type": "solid",
+       "colour": "#111318",
+       "colour2": "#1e293b",
+       "opacity": 100,
+       "angle": 135,
+       "image": "",
+       "svg": "",
+       "scrim": false,
+       "fit": "stretch",
+       "slice": {
+        "top": 0,
+        "right": 20,
+        "bottom": 0,
+        "left": 10
+       }
+      },
+      "type": {
+       "titleFont": "condensed",
+       "bodyFont": "sans",
+       "titleSize": 92,
+       "subtitleSize": 46,
+       "titleColour": "#ffffff",
+       "subtitleColour": "#e8eaef",
+       "titleWeight": 400,
+       "subtitleWeight": 400,
+       "letterSpacing": 0.04,
+       "subtitleSpacing": 0,
+       "uppercase": false,
+       "subtitleUppercase": false,
+       "titleItalic": false,
+       "subtitleItalic": false
+      },
+      "accent": "#d93636",
+      "animation": {
+       "in": "slide",
+       "out": "mirror",
+       "duration": 600,
+       "easing": "expo-out",
+       "stagger": 80,
+       "loop": false,
+       "tickerSpeed": 120
+      },
+      "params": [],
+      "tools": [],
+      "states": []
+     },
+     "sampleContent": {
+      "title": "Alex Rivera",
+      "subtitle": "Host · The Weekly Build",
+      "body": "",
+      "items": [],
+      "tickerEntries": [],
+      "tickerItems": [],
+      "label": "",
+      "logo": "",
+      "image": "",
+      "imageWidth": 400,
+      "params": {},
+      "toolSettings": {}
+     }
+    },
+    {
+     "memberId": "tag",
+     "name": "Tag",
+     "design": {
+      "presetId": null,
+      "layout": {
+       "kind": "box",
+       "anchor": "bottom-left",
+       "offsetX": 0,
+       "offsetY": 0,
+       "width": "auto",
+       "height": 0,
+       "safeMargin": 5,
+       "align": "left",
+       "valign": "middle",
+       "paddingX": 36,
+       "paddingY": 12,
+       "overflow": "auto",
+       "minScale": 0.6,
+       "scrollSpeed": 60,
+       "maxHeight": 0,
+       "attach": {
+        "to": "name",
+        "side": "above",
+        "align": "start",
+        "gap": 8
+       }
+      },
+      "shape": {
+       "radius": 6,
+       "corners": null,
+       "border": {
+        "width": 0,
+        "colour": "#f5b947",
+        "sides": "none"
+       },
+       "shadow": false,
+       "clip": "none"
+      },
+      "background": {
+       "type": "solid",
+       "colour": "#d93636",
+       "colour2": "#1e293b",
+       "opacity": 100,
+       "angle": 135,
+       "image": "",
+       "svg": "",
+       "scrim": false,
+       "fit": "stretch",
+       "slice": {
+        "top": 0,
+        "right": 20,
+        "bottom": 0,
+        "left": 10
+       }
+      },
+      "type": {
+       "titleFont": "condensed",
+       "bodyFont": "sans",
+       "titleSize": 48,
+       "subtitleSize": 46,
+       "titleColour": "#ffffff",
+       "subtitleColour": "#4b5160",
+       "titleWeight": 400,
+       "subtitleWeight": 400,
+       "letterSpacing": 0.08,
+       "subtitleSpacing": 0,
+       "uppercase": false,
+       "subtitleUppercase": false,
+       "titleItalic": false,
+       "subtitleItalic": false
+      },
+      "accent": "#d93636",
+      "animation": {
+       "in": "fade",
+       "out": "mirror",
+       "duration": 400,
+       "easing": "expo-out",
+       "stagger": 80,
+       "loop": false,
+       "tickerSpeed": 120
+      },
+      "params": [],
+      "tools": [
+       {
+        "id": "clock",
+        "kind": "clock",
+        "format": "24h",
+        "seconds": false,
+        "panelSettings": [
+         "format"
+        ]
+       }
+      ],
+      "states": []
+     },
+     "sampleContent": {
+      "title": "LIVE · {clock.time}",
+      "subtitle": "",
+      "body": "",
+      "items": [],
+      "tickerEntries": [],
+      "tickerItems": [],
+      "label": "",
+      "logo": "",
+      "image": "",
+      "imageWidth": 400,
+      "params": {},
+      "toolSettings": {}
+     }
+    }
+   ],
+   "createdAt": 1773489600000
+  }
+ ]
+}

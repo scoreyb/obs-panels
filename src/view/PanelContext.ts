@@ -9,6 +9,8 @@ export interface PanelContext {
     tick: Ref<number>;
     /** true when some tool's values change with time */
     needsTick: Ref<boolean>;
+    /** a ticker reports the entries it has on its track (at every loop wrap) */
+    playing(entries: { id: string; text: string }[]): void;
     /** the text no longer has the same shape: measure the box again */
     requestFit(): void;
     /** a sliced background announces itself so the fitter can size its caps */

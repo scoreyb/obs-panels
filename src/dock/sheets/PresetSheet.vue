@@ -17,12 +17,24 @@
                 </button>
             </div>
         </template>
+        <h3 class="sub-head">Groups</h3>
+        <div class="picker">
+            <button v-for="g in groups" :key="g.ref.kind + g.ref.id" type="button" class="picker-item" @click="pickGroup(g)">
+                <GroupThumb class="picker-thumb" :members="g.members" />
+                <span class="picker-name">{{ g.name }}</span>
+                <span class="picker-desc">{{ g.description }}</span>
+            </button>
+        </div>
     </ModalSheet>
 </template>
 
 <script setup lang="ts">
-// The sheet opened by "+ From preset": the built-in looks, then the user's saved designs.
+// The sheet opened by "+ From preset": the built-in looks, then the user's saved designs, then the groups (several panels at once).
 import { computed, ref } from 'vue';
+import type { GroupMember } from '../../shared/group/GroupMember';
+import type { GroupRef } from '../../shared/group/GroupRef';
+import { PRESET_GROUPS } from '../../shared/group/PRESET_GROUPS';
+import GroupThumb from '../../ui/thumb/GroupThumb.vue';
 import type { LibraryEntry } from '../../shared/model/LibraryEntry';
 import { PRESETS } from '../../shared/presets/PRESETS';
 import { samplePanel } from '../../shared/presets/samplePanel';
@@ -36,6 +48,17 @@ const sheet = ref<InstanceType<typeof ModalSheet> | null>(null);
 
 const library = computed(() => dock.state.value.designs);
 const presetSamples = PRESETS.map((pr) => samplePanel(pr.design, { ...pr.sampleContent, imageWidth: 400 }));
+
+/** the built-in groups, then the saved ones */
+const groups = computed(() => [
+    ...PRESET_GROUPS.map((g) => ({ ref: { kind: 'preset', id: g.id } as GroupRef, name: g.name, description: g.description, members: g.members })),
+    ...dock.state.value.groups.map((g) => ({ ref: { kind: 'custom', id: g.id } as GroupRef, name: g.name, description: g.members.length + ' panels', members: g.members })),
+]);
+
+function pickGroup(g: { ref: GroupRef; members: GroupMember[] }) {
+    sheet.value?.close();
+    dock.addGroup(g, g.ref);
+}
 
 function pickPreset(id: string) {
     sheet.value?.close();

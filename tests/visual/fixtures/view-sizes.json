@@ -1,0 +1,298 @@
+{
+  "rev": 1000,
+  "cue": 0,
+  "panels": [
+    {
+      "id": "preset-classic",
+      "name": "Classic",
+      "display": true,
+      "autoHide": 0,
+      "shownAt": 1773489540000,
+      "toolState": {},
+      "content": {
+        "title": "Alex Rivera",
+        "subtitle": "Host \u00b7 The Weekly Build",
+        "body": "",
+        "items": [],
+        "tickerItems": [],
+        "label": "",
+        "logo": "",
+        "image": "",
+        "imageWidth": 400,
+        "params": {}
+      },
+      "design": {
+        "presetId": "classic",
+        "layout": {
+          "kind": "box",
+          "anchor": "bottom-left",
+          "offsetX": 19,
+          "offsetY": -54,
+          "width": "auto",
+          "height": 0,
+          "safeMargin": 5,
+          "align": "left",
+          "valign": "middle",
+          "paddingX": 72,
+          "paddingY": 40,
+          "overflow": "auto",
+          "minScale": 0.6,
+          "scrollSpeed": 60,
+          "maxHeight": 0
+        },
+        "shape": {
+          "radius": 12,
+          "corners": null,
+          "border": {
+            "width": 20,
+            "colour": "#f5b947",
+            "sides": "left"
+          },
+          "shadow": true,
+          "clip": "none"
+        },
+        "background": {
+          "type": "solid",
+          "colour": "#ffffff",
+          "colour2": "#1e293b",
+          "opacity": 100,
+          "angle": 135,
+          "image": "",
+          "svg": "",
+          "scrim": false,
+          "fit": "stretch",
+          "slice": {
+            "top": 0,
+            "right": 20,
+            "bottom": 0,
+            "left": 10
+          }
+        },
+        "type": {
+          "titleFont": "grotesk",
+          "bodyFont": "sans",
+          "titleSize": 80,
+          "subtitleSize": 46,
+          "titleColour": "#111318",
+          "subtitleColour": "#4b5160",
+          "titleWeight": 700,
+          "subtitleWeight": 400,
+          "letterSpacing": 0,
+          "subtitleSpacing": 0,
+          "uppercase": false,
+          "subtitleUppercase": false,
+          "titleItalic": false,
+          "subtitleItalic": false
+        },
+        "accent": "#f5b947",
+        "animation": {
+          "in": "slide",
+          "out": "mirror",
+          "duration": 600,
+          "easing": "expo-out",
+          "stagger": 80,
+          "loop": false,
+          "tickerSpeed": 120
+        },
+        "params": [],
+        "tools": []
+      }
+    },
+    {
+      "id": "preset-glass",
+      "name": "Glass",
+      "display": true,
+      "autoHide": 0,
+      "shownAt": 1773489540000,
+      "toolState": {},
+      "content": {
+        "title": "Up next",
+        "subtitle": "",
+        "body": "14:00 \u00b7 Setting up the build\n14:30 \u00b7 Q&A\n15:00 \u00b7 Wrap-up",
+        "items": [],
+        "tickerItems": [],
+        "label": "",
+        "logo": "",
+        "image": "",
+        "imageWidth": 400,
+        "params": {}
+      },
+      "design": {
+        "presetId": "glass",
+        "layout": {
+          "kind": "box",
+          "anchor": "top-right",
+          "offsetX": -19,
+          "offsetY": 76,
+          "width": 38,
+          "height": 0,
+          "safeMargin": 5,
+          "align": "left",
+          "valign": "middle",
+          "paddingX": 64,
+          "paddingY": 56,
+          "overflow": "auto",
+          "minScale": 0.6,
+          "scrollSpeed": 60,
+          "maxHeight": 0
+        },
+        "shape": {
+          "radius": 60,
+          "corners": null,
+          "border": {
+            "width": 4,
+            "colour": "rgba(255,255,255,.3)",
+            "sides": "all"
+          },
+          "shadow": false,
+          "clip": "none"
+        },
+        "background": {
+          "type": "glass",
+          "colour": "#ffffff",
+          "colour2": "#1e293b",
+          "opacity": 14,
+          "angle": 135,
+          "image": "",
+          "svg": "",
+          "scrim": false,
+          "fit": "stretch",
+          "slice": {
+            "top": 0,
+            "right": 20,
+            "bottom": 0,
+            "left": 10
+          }
+        },
+        "type": {
+          "titleFont": "serif",
+          "bodyFont": "sans",
+          "titleSize": 88,
+          "subtitleSize": 46,
+          "titleColour": "#ffffff",
+          "subtitleColour": "#f1f5f9",
+          "titleWeight": 400,
+          "subtitleWeight": 400,
+          "letterSpacing": 0,
+          "subtitleSpacing": 0,
+          "uppercase": false,
+          "subtitleUppercase": false,
+          "titleItalic": true,
+          "subtitleItalic": false
+        },
+        "accent": "#ffffff",
+        "animation": {
+          "in": "rise",
+          "out": "mirror",
+          "duration": 700,
+          "easing": "expo-out",
+          "stagger": 80,
+          "loop": false,
+          "tickerSpeed": 120
+        },
+        "params": [],
+        "tools": []
+      }
+    },
+    {
+      "id": "preset-ticker",
+      "name": "Ticker",
+      "display": true,
+      "autoHide": 0,
+      "shownAt": 1773489540000,
+      "toolState": {},
+      "content": {
+        "title": "",
+        "subtitle": "",
+        "body": "",
+        "items": [],
+        "tickerItems": [
+          "New release notes are up in the channel",
+          "Questions? Drop them in chat with #ask"
+        ],
+        "label": "LIVE",
+        "logo": "",
+        "image": "",
+        "imageWidth": 400,
+        "params": {}
+      },
+      "design": {
+        "presetId": "ticker",
+        "layout": {
+          "kind": "ticker",
+          "anchor": "bottom-left",
+          "offsetX": 0,
+          "offsetY": 0,
+          "width": 100,
+          "height": 136,
+          "safeMargin": 0,
+          "align": "left",
+          "valign": "middle",
+          "paddingX": 0,
+          "paddingY": 0,
+          "overflow": "auto",
+          "minScale": 0.6,
+          "scrollSpeed": 60,
+          "maxHeight": 0
+        },
+        "shape": {
+          "radius": 0,
+          "corners": null,
+          "border": {
+            "width": 0,
+            "colour": "#f5b947",
+            "sides": "none"
+          },
+          "shadow": false,
+          "clip": "none"
+        },
+        "background": {
+          "type": "solid",
+          "colour": "#111318",
+          "colour2": "#1e293b",
+          "opacity": 100,
+          "angle": 135,
+          "image": "",
+          "svg": "",
+          "scrim": false,
+          "fit": "stretch",
+          "slice": {
+            "top": 0,
+            "right": 20,
+            "bottom": 0,
+            "left": 10
+          }
+        },
+        "type": {
+          "titleFont": "condensed",
+          "bodyFont": "sans",
+          "titleSize": 80,
+          "subtitleSize": 52,
+          "titleColour": "#ffffff",
+          "subtitleColour": "#e8eaef",
+          "titleWeight": 400,
+          "subtitleWeight": 400,
+          "letterSpacing": 0.06,
+          "subtitleSpacing": 0,
+          "uppercase": false,
+          "subtitleUppercase": false,
+          "titleItalic": false,
+          "subtitleItalic": false
+        },
+        "accent": "#d93636",
+        "animation": {
+          "in": "slide",
+          "out": "mirror",
+          "duration": 600,
+          "easing": "expo-out",
+          "stagger": 80,
+          "loop": true,
+          "tickerSpeed": 120
+        },
+        "params": [],
+        "tools": []
+      }
+    }
+  ],
+  "designs": []
+}
