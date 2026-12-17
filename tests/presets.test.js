@@ -34,3 +34,12 @@ test('applyPreset replaces the design but keeps content', () => {
     assert.ok(p.content.tickerItems.length > 0);
     assert.deepEqual(normalizePanel(p).design, p.design);
 });
+
+test('reanchor keeps the panel inside the frame when switching edges', async () => {
+    const { reanchor } = await import('../src/shared/design.js');
+    const L = { anchor: 'top-left', offsetX: 19, offsetY: 54 };
+    assert.deepEqual(reanchor(L, 'bottom-left'), { anchor: 'bottom-left', offsetX: 19, offsetY: -54 });
+    assert.deepEqual(reanchor(L, 'bottom-right'), { anchor: 'bottom-right', offsetX: -19, offsetY: -54 });
+    assert.deepEqual(reanchor(L, 'center'), { anchor: 'center', offsetX: 0, offsetY: 0 });
+    assert.deepEqual(reanchor(L, 'top-left'), L);
+});
