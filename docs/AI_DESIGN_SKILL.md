@@ -45,14 +45,14 @@ exactly.
 ```json
 {
   "format": "obs-panels/design",
-  "version": 3,
+  "version": 4,
   "name": "Short design name",
   "design": { "...": "see reference" },
   "sampleContent": { "title": "Preview title", "subtitle": "Preview subtitle" }
 }
 ```
 
-- `format` must be exactly `"obs-panels/design"`, and `version` must be `3`.
+- `format` must be exactly `"obs-panels/design"`, and `version` must be `4`.
 - `name` is up to 100 characters and is shown in the design library.
 - `design` is the look. Any field you leave out takes the default listed below, and the
   defaults are the "Classic" look. It is still best to write every group out in full so the
@@ -63,6 +63,62 @@ exactly.
   preview of your design. So write realistic text of the length the design is meant for (a
   real name and role, not "Lorem ipsum"), and include every field the design shows
   (`label` and `tickerItems` for tickers, `label` for badges).
+
+---
+
+## Fields and placeholders (optional)
+
+A design can declare its own settings, called fields, in `design.params`. The person using the design
+sees them as inputs under **Settings** when they open the panel in the dock, and the text can show
+their values with `{name}` placeholders. Fields are plain data: a design never contains code.
+
+```json
+"params": [
+  { "id": "minutes", "label": "Minutes until start", "type": "number", "default": 10, "min": 1, "max": 120, "step": 1, "unit": "min" }
+]
+```
+
+- `id`: 1-32 characters, lower-case letters, digits and `_`, starting with a letter; unique. At most 20 fields.
+- `label` (up to 60 characters) is what the person sees. `help` is an optional hint (up to 200).
+- `type` and the fields each type adds (`default` is always the starting value):
+
+| `type` | `default` | extra fields |
+|---|---|---|
+| `text` | string (up to 500) | none |
+| `number` | number, within `min`..`max` | `min` [0], `max` [1000], `step` [1], `unit` (up to 12 characters, shown next to the input) |
+| `duration` | seconds, or text such as `"10m"`, `"1h30m"`, `"5:00"` | `min` [0], `max` [86400] seconds |
+| `choice` | one of the option values | `options`: at least one, up to 30, as `{ "value", "label" }` or plain strings |
+| `toggle` | `true` or `false` | none |
+| `list` | array of strings (up to 50) | none |
+| `colour` | `#rrggbb` | none |
+
+Placeholders work in `title`, `subtitle` and `body` text (also in `label`, `tickerItems` and `items`):
+
+- `{minutes}` inserts the field's value. A duration shows as `mm:ss` (or `h:mm:ss`). A list shows its lines joined with commas.
+- `{name|format}` formats it: `0`, `0.0`, `0.00` (decimals), `mm:ss`, `hh:mm:ss`, `m` (minutes, rounded up), `s` (seconds), `upper`, `lower`.
+- `{{` and `}}` write a literal `{` and `}`. A name that is not a field shows nothing, so spell them exactly.
+- `sampleContent.params` holds the values the preview uses, for example `"params": { "minutes": 5 }`.
+
+---
+
+## Tools (optional)
+
+`design.tools` adds live values to the text. Each tool is data: `{ "id": "...", "kind": "...", ...settings }`
+(at most 10; ids follow the same rules as field ids and must not equal a field id). A tool publishes values you use
+as `{toolId.value}` placeholders, for example `{clock.remaining|mm:ss}`. Tools measure time from when the panel is
+shown on stream.
+
+| `kind` | settings | values |
+|---|---|---|
+| `countdown` | `duration` [10m], `start` (`shown` or `time`), `target` ("HH:MM", for `time`; the next time the clock reads it) | `remaining` (duration), `done` (yes/no), `elapsed` (duration) |
+| `countup` | none | `elapsed` (duration) |
+| `clock` | `format` (`24h` or `12h`), `seconds` (toggle) | `time`, `date` |
+| `random` | `items` (list), `every` (duration, at least 1s) | `item`: a random one, never the same twice in a row |
+| `rotate` | `items` (list), `every` | `item`, `index` (1 is the first) |
+| `counter` | `start`, `step` | `count` (changed with buttons in the dock) |
+
+A `number`, `duration`, `choice`, `toggle` or `colour` setting may be a template that uses your fields, for example
+`"duration": "{minutes}m"`. Durations print as `mm:ss` unless you give a format. `{{` stays a literal brace.
 
 ---
 
@@ -380,7 +436,7 @@ Each example is a complete, valid file to work from.
 ```json
 {
   "format": "obs-panels/design",
-  "version": 3,
+  "version": 4,
   "name": "Broadcast slate",
   "design": {
     "layout": { "kind": "box", "anchor": "bottom-left", "offsetX": 0, "offsetY": -40, "width": "auto", "height": 0, "safeMargin": 5, "align": "left", "valign": "middle", "paddingX": 64, "paddingY": 28 },
@@ -399,7 +455,7 @@ Each example is a complete, valid file to work from.
 ```json
 {
   "format": "obs-panels/design",
-  "version": 3,
+  "version": 4,
   "name": "Sunset pill",
   "design": {
     "layout": { "kind": "box", "anchor": "bottom-center", "offsetX": 0, "offsetY": -48, "width": "auto", "height": 0, "safeMargin": 5, "align": "center", "valign": "middle", "paddingX": 110, "paddingY": 34 },
@@ -421,7 +477,7 @@ so with `overflow: "grow"` the tag gets taller with long names and the point sca
 ```json
 {
   "format": "obs-panels/design",
-  "version": 3,
+  "version": 4,
   "name": "Chevron tag",
   "design": {
     "layout": { "kind": "box", "anchor": "bottom-left", "offsetX": 0, "offsetY": -60, "width": 40, "height": 192, "safeMargin": 5, "align": "left", "valign": "middle", "paddingX": 24, "paddingY": 8, "overflow": "grow", "minScale": 0.6, "scrollSpeed": 60 },
@@ -444,7 +500,7 @@ so with `overflow: "grow"` the tag gets taller with long names and the point sca
 ```json
 {
   "format": "obs-panels/design",
-  "version": 3,
+  "version": 4,
   "name": "Be right back — orbit",
   "design": {
     "layout": { "kind": "fullframe", "anchor": "center", "offsetX": 0, "offsetY": 0, "width": 100, "height": 0, "safeMargin": 5, "align": "center", "valign": "middle", "paddingX": 0, "paddingY": 0 },
@@ -466,7 +522,7 @@ so with `overflow: "grow"` the tag gets taller with long names and the point sca
 ```json
 {
   "format": "obs-panels/design",
-  "version": 3,
+  "version": 4,
   "name": "Market ticker",
   "design": {
     "layout": { "kind": "ticker", "anchor": "top-left", "offsetX": 0, "offsetY": 0, "width": 100, "height": 104, "safeMargin": 0, "align": "left", "valign": "middle", "paddingX": 0, "paddingY": 0 },
@@ -485,7 +541,7 @@ so with `overflow: "grow"` the tag gets taller with long names and the point sca
 ```json
 {
   "format": "obs-panels/design",
-  "version": 3,
+  "version": 4,
   "name": "Partner badge",
   "design": {
     "layout": { "kind": "badge", "anchor": "top-right", "offsetX": 0, "offsetY": 0, "width": 14, "height": 0, "safeMargin": 4, "align": "center", "valign": "middle", "paddingX": 0, "paddingY": 0 },
@@ -516,11 +572,37 @@ The app ships nine presets. Describe a design relative to them, or recreate thei
 - **Blob card**: `svg` with `clip: "blob"`, orange `#fb923c`, serif title, `loop: true`.
 - **Texture**: `image` with a striped SVG data URL, radius 48, `scrim: true`, top-left.
 
+### 7. Countdown card: a field and a countdown tool
+
+```json
+{
+  "format": "obs-panels/design",
+  "version": 4,
+  "name": "Countdown card",
+  "design": {
+    "layout": { "kind": "box", "anchor": "center", "offsetX": 0, "offsetY": 0, "width": "auto", "height": 0, "safeMargin": 5, "align": "center", "valign": "middle", "paddingX": 96, "paddingY": 56 },
+    "shape": { "radius": 24, "corners": null, "border": { "width": 0, "colour": "#38bdf8", "sides": "none" }, "shadow": true, "clip": "none" },
+    "background": { "type": "solid", "colour": "#0b1220", "colour2": "#1e293b", "opacity": 94, "angle": 135, "image": "", "svg": "", "scrim": false },
+    "type": { "titleFont": "grotesk", "bodyFont": "sans", "titleSize": 96, "subtitleSize": 44, "titleColour": "#ffffff", "subtitleColour": "#93c5fd", "titleWeight": 700, "subtitleWeight": 500, "letterSpacing": 0, "subtitleSpacing": 0, "uppercase": false, "subtitleUppercase": false, "titleItalic": false, "subtitleItalic": false },
+    "accent": "#38bdf8",
+    "animation": { "in": "zoom", "out": "mirror", "duration": 500, "easing": "expo-out", "stagger": 80, "loop": false, "tickerSpeed": 120 },
+    "params": [
+      { "id": "minutes", "label": "Minutes until start", "type": "number", "default": 10, "min": 1, "max": 120, "step": 1, "unit": "min" },
+      { "id": "topic", "label": "Topic", "type": "text", "default": "Opening keynote" }
+    ],
+    "tools": [
+      { "id": "clock", "kind": "countdown", "duration": "{minutes}m", "start": "shown", "target": "" }
+    ]
+  },
+  "sampleContent": { "title": "Begins in {clock.remaining|mm:ss}", "subtitle": "{topic} · {minutes} min", "params": { "minutes": 10, "topic": "Opening keynote" } }
+}
+```
+
 ---
 
 ## Before you reply, check
 
-- [ ] `format` is `"obs-panels/design"` and `version` is `3`. The JSON parses: double quotes, no
+- [ ] `format` is `"obs-panels/design"` and `version` is `4`. The JSON parses: double quotes, no
       trailing commas, no comments.
 - [ ] Every enum value is spelled exactly as listed. Numbers are numbers, not strings
       (`"width": 40`, not `"40%"`).

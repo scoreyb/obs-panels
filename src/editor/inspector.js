@@ -5,6 +5,7 @@ import { guardSvg } from '../shared/svg.js';
 import { ANCHORS, FONTS, MAX_RADIUS, defaultFit, reanchor, resolveOverflow } from '../shared/design.js';
 import { fileToDataUrl } from '../config/image.js';
 import { button, h } from '../config/ui.js';
+import { createFieldsTab } from './fields.js';
 
 const MAX_FILE = 8 * 1024 * 1024;
 const WARN_FILE = 2.5 * 1024 * 1024;
@@ -16,7 +17,7 @@ const hex = (v) => {
 };
 
 /**
- * api: { design(), set(path, value, opts), mutate(fn, opts), error(msg) }
+ * api: { design(), set(path, value, opts), mutate(fn, opts), content(), mutateContent(fn), error(msg) }
  * Returns { el, sync(), open(sectionId) }.
  */
 export function createInspector(api) {
@@ -281,15 +282,20 @@ export function createInspector(api) {
         toggle('Loop (decorative motion)', 'animation.loop'),
         when(range('Ticker speed', 'animation.tickerSpeed', 20, 600, 10, ' px/s'), () => get('layout.kind') === 'ticker'));
 
+    // ---- FIELDS ----
+    const fieldsTab = createFieldsTab(api);
+    reg(fieldsTab.sync);
+    const fields = section('fields', 'FIELDS', fieldsTab.el);
+
     // ---- tabs (WAI-ARIA tablist with roving tabindex and arrow-key navigation) ----
-    const TABS = [['style', 'Style'], ['shape', 'Shape'], ['text', 'Text'], ['layout', 'Layout'], ['motion', 'Motion']];
-    const panels = [bg, shape, type, place, anim];
+    const TABS = [['style', 'Style'], ['shape', 'Shape'], ['text', 'Text'], ['layout', 'Layout'], ['motion', 'Motion'], ['fields', 'Fields']];
+    const panels = [bg, shape, type, place, anim, fields];
     const TAB_KEY = 'obsPanels.editor.tab';
     const tabBtns = TABS.map(([id, label]) => h('button', { type: 'button', class: 'tab', role: 'tab', id: 'tab-' + id, 'aria-controls': 'tabpanel-' + id, 'data-tab': id, onClick: () => show(id) }, label));
     const tablist = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Design settings', onKeydown: (e) => {
         const i = tabBtns.indexOf(document.activeElement);
         if (i < 0) return;
-        const n = { ArrowRight: (i + 1) % 5, ArrowLeft: (i + 4) % 5, Home: 0, End: 4 }[e.key];
+        const n = { ArrowRight: (i + 1) % TABS.length, ArrowLeft: (i + TABS.length - 1) % TABS.length, Home: 0, End: TABS.length - 1 }[e.key];
         if (n === undefined) return;
         e.preventDefault();
         show(TABS[n][0]);

@@ -41,6 +41,8 @@ On Linux, browser docks are not available under Wayland; run OBS under X11 (XWay
   animated SVG, GIF), size and corner rounding, borders, placement (drag on the preview or pick an
   anchor), fonts and in/out animation. **Save design** updates the panel; **Save as preset** adds
   it to your library; **Export .obspanel** saves a design to a file you can import elsewhere.
+- A design can declare **fields** (design editor, *Fields* tab): settings such as a number, duration, choice or toggle that show up
+  under *Settings* on each panel in the dock. Use them in text as `{name}` (or `{name|mm:ss}`, `{name|upper}`...).
 - *Import / export* backs up all panels and designs as JSON and imports them again.
 
 ## Designing with an AI assistant

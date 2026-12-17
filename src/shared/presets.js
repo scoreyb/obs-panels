@@ -198,6 +198,11 @@ export function applyDesign(panel, design, sample = GENERIC_SAMPLE) {
     panel.design = structuredClone(design);
     panel.content = panel.content || {};
     for (const [k, v] of Object.entries(sample)) {
+        if (k === 'params') {
+            // sample values fill in only the parameters the panel has no value for
+            panel.content.params = { ...v, ...(panel.content.params || {}) };
+            continue;
+        }
         if (isEmpty(v)) continue;
         if (isEmpty(panel.content[k])) panel.content[k] = structuredClone(v);
     }

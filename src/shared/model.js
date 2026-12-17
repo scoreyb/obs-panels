@@ -6,6 +6,8 @@
 
 import { ANCHORS, FRAME, imageOr, normalizeDesign, num } from './design.js';
 import { GENERIC_SAMPLE, PRESETS, getPreset } from './presets.js';
+import { pruneParamValues, sanitizeParamValues } from './params.js';
+import { normalizeToolState } from '../tools/index.js';
 
 // the storage key is unchanged: old state is migrated when it is loaded
 export const STORAGE_KEY = 'obsPanels.state.v1';
@@ -31,32 +33,43 @@ export function deriveName(design, content) {
 }
 
 export function defaultContent() {
-    return { title: '', subtitle: '', body: '', items: [], tickerItems: [], label: '', logo: '', image: '', imageWidth: 400 };
+    return { title: '', subtitle: '', body: '', items: [], tickerItems: [], label: '', logo: '', image: '', imageWidth: 400, params: {} };
 }
 
 /** A new panel using a preset's design and sample content (Classic unless told otherwise). */
 export function defaultPanel(presetId = 'classic') {
     const preset = getPreset(presetId);
-    const content = normalizeContent(preset.sampleContent);
     const design = structuredClone(preset.design);
-    return { id: newId(), name: deriveName(design, content), display: false, autoHide: 0, content, design };
+    const content = normalizeContentFor(design, preset.sampleContent);
+    return { id: newId(), name: deriveName(design, content), display: false, autoHide: 0, shownAt: null, toolState: {}, content, design };
+}
+
+/**
+ * Show or hide a panel. Going from hidden to shown records `shownAt` (ms epoch): tools such as a countdown
+ * measure from it, and it syncs with the rest of the state so the dock and the view agree.
+ */
+export function setDisplay(panel, on, now = Date.now()) {
+    if (on && !panel.display) panel.shownAt = now;
+    panel.display = on;
+    return panel;
 }
 
 /** A new panel from a saved design (the library), with generic sample content. */
 export function panelFromDesign(entry) {
-    const content = normalizeContent(entry.sampleContent || GENERIC_SAMPLE);
     const design = normalizeDesign({ ...entry.design, presetId: null });
-    return { id: newId(), name: entry.name || deriveName(design, content), display: false, autoHide: 0, content, design };
+    const content = normalizeContentFor(design, entry.sampleContent || GENERIC_SAMPLE);
+    return { id: newId(), name: entry.name || deriveName(design, content), display: false, autoHide: 0, shownAt: null, toolState: {}, content, design };
 }
 
 /** Saved designs ("library"): { id, name, design, sampleContent, createdAt }. sampleContent is what the design was saved with (null: none). */
 export function normalizeLibraryEntry(raw) {
     const r = raw && typeof raw === 'object' ? raw : {};
+    const design = normalizeDesign({ ...(r.design || {}), presetId: null });
     return {
         id: typeof r.id === 'string' && r.id ? r.id : newId(),
         name: typeof r.name === 'string' && r.name.trim() ? r.name.trim().slice(0, 100) : 'Untitled design',
-        design: normalizeDesign({ ...(r.design || {}), presetId: null }),
-        sampleContent: hasText(r.sampleContent) ? normalizeContent(r.sampleContent) : null,
+        design,
+        sampleContent: hasText(r.sampleContent) ? normalizeContentFor(design, r.sampleContent) : null,
         createdAt: num(r.createdAt, Date.now(), 0, 8.64e15),
     };
 }
@@ -64,7 +77,7 @@ export function normalizeLibraryEntry(raw) {
 function hasText(c) {
     if (!c || typeof c !== 'object') return false;
     const n = normalizeContent(c);
-    return !!(n.title || n.subtitle || n.body || n.items.length || n.tickerItems.length || n.label || n.logo || n.image);
+    return !!(n.title || n.subtitle || n.body || n.items.length || n.tickerItems.length || n.label || n.logo || n.image || Object.keys(n.params).length);
 }
 
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
@@ -82,7 +95,15 @@ export function normalizeContent(raw) {
         logo: imageOr(r.logo),
         image: imageOr(r.image),
         imageWidth: num(r.imageWidth, 400, 10, 1920),
+        params: sanitizeParamValues(r.params),
     };
+}
+
+/** normalizeContent() plus the design's view of content.params: typed, clamped, only declared ids. */
+export function normalizeContentFor(design, raw) {
+    const c = normalizeContent(raw);
+    c.params = pruneParamValues(design && design.params, c.params);
+    return c;
 }
 
 // ---- v2 -> v3 migration ----
@@ -154,14 +175,16 @@ export function migrateV2(raw) {
 
 export function normalizePanel(raw) {
     const src = isLegacy(raw) ? migrateV2(raw) : raw && typeof raw === 'object' ? raw : {};
-    const content = normalizeContent(src.content);
     const design = normalizeDesign(src.design);
+    const content = normalizeContentFor(design, src.content);
     const name = typeof src.name === 'string' && src.name.trim() ? src.name.trim().slice(0, 100) : deriveName(design, content);
     return {
         id: typeof src.id === 'string' && src.id ? src.id : newId(),
         name,
         display: src.display === true,
         autoHide: num(src.autoHide, 0, 0, 86400),
+        shownAt: typeof src.shownAt === 'number' && Number.isFinite(src.shownAt) && src.shownAt >= 0 ? src.shownAt : null,
+        toolState: normalizeToolState(src.toolState),
         content,
         design,
     };
@@ -200,7 +223,7 @@ export function parseImportAll(text) {
     const designs = data && !Array.isArray(data) && Array.isArray(data.designs) ? data.designs : [];
     if (!Array.isArray(panels) && !designs.length) throw new Error('No panels found in the pasted JSON');
     return {
-        panels: (Array.isArray(panels) ? panels : []).map((p) => ({ ...normalizePanel(p), id: newId(), display: false })),
+        panels: (Array.isArray(panels) ? panels : []).map((p) => ({ ...normalizePanel(p), id: newId(), display: false, shownAt: null })),
         designs: designs.map((d) => ({ ...normalizeLibraryEntry(d), id: newId() })),
     };
 }
