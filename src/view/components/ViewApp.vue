@@ -2,7 +2,7 @@
     <div ref="container" class="container" :style="frameStyle">
         <PanelRender
             v-for="(panel, index) in panels" :key="panel.id" :ref="(el) => setRender(panel.id, el)" :panel="panel" :z-index="index + 1" :animate="animate"
-            :place="attachPlace(panel, layout.placements.value)" :keep-layout="!!panel.group" @built="layout.refresh()" @ticker="onTicker(panel.id, $event)"
+            :place="attachPlace(panel, layout.placements.value)" :air="airOf(panel)" :keep-layout="!!panel.group" @built="layout.refresh()" @ticker="onTicker(panel.id, $event)"
         />
     </div>
     <div v-if="logLines.length" class="log">
@@ -15,10 +15,14 @@
 // takes them off again after their auto-hide time, and answers the dock's commands.
 import { computed, nextTick, watch, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue';
 import type { AppState } from '../../shared/model/AppState';
+import type { Panel } from '../../shared/model/Panel';
 import { StateStore } from '../../shared/sync/StateStore';
 import { FrameWidthKey } from '../FrameWidthKey';
 import { fitStage } from '../fitStage';
 import { attachPlace } from '../attachPlace';
+import { GroupSequencer } from '../sequence/GroupSequencer';
+import type { MemberAir } from '../sequence/MemberAir';
+import type { SequencerIo } from '../sequence/SequencerIo';
 import { useAttachLayout } from '../composables/useAttachLayout';
 import PanelRender from './PanelRender.vue';
 
@@ -43,6 +47,40 @@ function setRender(id: string, el: unknown) {
     else renders.delete(id);
 }
 /** the panels of groups are laid out against each other from their rendered boxes (see useAttachLayout) */
+/** what each group member is doing now: it trails the state while a show/hide sequence plays (see GroupSequencer) */
+const airs = shallowRef(new Map<string, MemberAir>());
+const sequencers = new Map<string, GroupSequencer>();
+const airOf = (p: Panel) => (p.group ? (airs.value.get(p.id)?.air ?? p.display) : undefined);
+const sequencerIo: SequencerIo = {
+    apply(patch) {
+        const next = new Map(airs.value);
+        for (const [id, m] of Object.entries(patch)) next.set(id, { ...(next.get(id) ?? { air: false, collapsed: true }), ...m });
+        airs.value = next;
+    },
+    async exited(ids) {
+        await nextTick();
+        await Promise.all(ids.map((id) => renders.get(id)?.settled()));
+    },
+    async relayout() {
+        const before = layout.placements.value;
+        await nextTick();
+        layout.now();
+        return layout.placements.value !== before;
+    },
+    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    reduced: () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+};
+function sync(list: AppState['panels'], instant: boolean) {
+    const wanted = new Map<string, Record<string, boolean>>();
+    for (const p of list) if (p.group) wanted.set(p.group.instanceId, { ...wanted.get(p.group.instanceId), [p.id]: p.display });
+    for (const id of [...sequencers.keys()]) if (!wanted.has(id)) sequencers.delete(id);
+    for (const [instance, want] of wanted) {
+        let seq = sequencers.get(instance);
+        if (!seq) sequencers.set(instance, (seq = new GroupSequencer(sequencerIo)));
+        if (instant) seq.reset(want);
+        else void seq.set(want);
+    }
+}
 const layout = useAttachLayout(
     () =>
         panels.value
@@ -53,7 +91,7 @@ const layout = useAttachLayout(
                 key: p.group!.memberId,
                 attach: p.design.layout.attach ?? null,
                 offset: { x: p.design.layout.offsetX, y: p.design.layout.offsetY },
-                collapsed: !p.display,
+                collapsed: airs.value.get(p.id)?.collapsed ?? !p.display,
                 anchor: p.design.layout.anchor,
                 slot: () => renders.get(p.id)?.slot ?? null,
             })),
@@ -111,6 +149,7 @@ function apply(state: AppState) {
         }
     }
     panels.value = state.panels;
+    sync(state.panels, !animate.value);
 }
 
 const store = new StateStore('view', {
@@ -134,6 +173,7 @@ const store = new StateStore('view', {
     },
 });
 panels.value = store.state.panels;
+sync(store.state.panels, true);
 
 onMounted(async () => {
     store.start();

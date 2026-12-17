@@ -9,6 +9,7 @@ import { layerFrames } from './layerFrames';
 export class PanelPlayer {
     private anims: Animation[] = [];
     private timer: ReturnType<typeof setTimeout> | undefined;
+    private done: (() => void) | null = null;
 
     /** `onEnter` runs when the slot becomes visible (before it is measured). */
     constructor(
@@ -24,6 +25,12 @@ export class PanelPlayer {
         else this.root.style.display = 'none';
     }
 
+    private release() {
+        const d = this.done;
+        this.done = null;
+        d?.();
+    }
+
     private cancelAll() {
         this.anims.forEach((a) => a.cancel());
         this.anims = [];
@@ -33,10 +40,11 @@ export class PanelPlayer {
      * Show or hide a panel with its designed animation. `animate=false` shows/hides immediately
      * (used for the very first state so a reload doesn't replay every entrance).
      */
-    play(panel: Panel, entering: boolean, animate = true): void {
+    play(panel: Panel, entering: boolean, animate = true): Promise<void> {
         const root = this.root;
         this.cancelAll();
         clearTimeout(this.timer);
+        this.release();
 
         if (entering) {
             root.style.display = '';
@@ -53,7 +61,7 @@ export class PanelPlayer {
                 this.conceal();
                 this.fitter.markUnfitted();
             }
-            return;
+            return Promise.resolve();
         }
 
         const [easeIn, easeOut] = EASE[A.easing];
@@ -66,23 +74,27 @@ export class PanelPlayer {
                     this.anims.push(node.animate(layerFrames(L.anchor), { duration: A.duration, delay: A.stagger * (i + 1), easing: easeIn, fill: 'backwards' }));
                 });
             }
-            return;
+            return Promise.resolve();
         }
+        const finished = new Promise<void>((resolve) => (this.done = resolve));
         const finish = () => {
             if (this.anims.includes(main)) {
                 this.conceal();
                 this.fitter.markUnfitted();
                 this.cancelAll();
+                this.release();
             }
         };
         main.onfinish = finish;
         // a page that isn't being painted never ticks its animations; don't leave the panel stuck
         this.timer = setTimeout(finish, A.duration + 150);
+        return finished;
     }
 
     /** Immediately remove any running animation and timer (when a panel is deleted). */
     dispose(): void {
         this.cancelAll();
         clearTimeout(this.timer);
+        this.release();
     }
 }
