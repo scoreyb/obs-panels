@@ -139,8 +139,8 @@ test('clock formats', () => {
     assert.equal(formatClock(new Date(2026, 0, 2, 0, 5), '12h', true), '12:05:00 AM');
     assert.equal(formatClock(new Date(2026, 0, 2, 12, 0), '12h', false), '12:00 PM');
     const set = run({ tools: [{ id: 'k', kind: 'clock', format: '12h', seconds: true }] }, null, { now: () => d.getTime() });
-    assert.equal(set.values()['k.time'], '3:07:09 PM');
-    assert.match(set.values()['k.date'] as string, /2/);
+    assert.equal(renderTemplate('{k.time}', set.values()), '3:07:09 PM');
+    assert.match(renderTemplate('{k.date}', set.values()), /2/);
 });
 
 test('rotate cycles through the items, from shown', () => {
