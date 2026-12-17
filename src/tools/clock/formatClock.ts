@@ -1,8 +1,7 @@
-const pad = (n: number) => String(n).padStart(2, '0');
+import { formatDatePattern } from '../../shared/template/formatDatePattern';
+import { clockPattern } from './clockPattern';
 
+/** The time of day in the clock tool's own format (12 or 24 hour, with or without seconds). */
 export function formatClock(date: Date, format: string, seconds: boolean): string {
-    const h = date.getHours();
-    const tail = seconds ? ':' + pad(date.getSeconds()) : '';
-    if (format === '12h') return `${h % 12 || 12}:${pad(date.getMinutes())}${tail} ${h < 12 ? 'AM' : 'PM'}`;
-    return `${pad(h)}:${pad(date.getMinutes())}${tail}`;
+    return formatDatePattern(date, clockPattern(format, seconds));
 }

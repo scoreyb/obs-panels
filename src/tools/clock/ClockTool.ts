@@ -2,7 +2,8 @@ import type { ToolContext } from '../ToolContext';
 import type { ToolInstance } from '../ToolInstance';
 import type { ToolModule } from '../ToolModule';
 import { defineSettings } from '../defineSettings';
-import { formatClock } from './formatClock';
+import { withFormat } from '../../shared/template/withFormat';
+import { clockPattern } from './clockPattern';
 
 export class ClockTool implements ToolModule {
     kind = 'clock';
@@ -14,6 +15,7 @@ export class ClockTool implements ToolModule {
     values = [
         { name: 'time', type: 'text' as const, label: 'Time of day' },
         { name: 'date', type: 'text' as const, label: 'Date' },
+        { name: 'now', type: 'text' as const, label: 'Date and time' },
     ];
     create(cfg: { format: string; seconds: boolean }, ctx: ToolContext): ToolInstance {
         return {
@@ -21,7 +23,8 @@ export class ClockTool implements ToolModule {
             stop() {},
             values() {
                 const d = new Date(ctx.now());
-                return { time: formatClock(d, cfg.format, cfg.seconds), date: d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) };
+                // dates, so {clock.time|hh:mm} or {clock.date|dd/mm/yyyy} can pick their own pattern
+                return { time: withFormat(d, clockPattern(cfg.format, cfg.seconds)), date: withFormat(d, 'locale-date'), now: withFormat(d, 'yyyy-mm-dd hh:mm') };
             },
         };
     }

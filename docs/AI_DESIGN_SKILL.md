@@ -95,7 +95,13 @@ their values with `{name}` placeholders. Fields are plain data: a design never c
 Placeholders work in `title`, `subtitle` and `body` text (also in `label`, `tickerItems` and `items`):
 
 - `{minutes}` inserts the field's value. A duration shows as `mm:ss` (or `h:mm:ss`). A list shows its lines joined with commas.
+- The full list of tools, values and formats is in PLACEHOLDERS_AND_TOOLS.md next to this file, if you have it.
 - `{name|format}` formats it: `0`, `0.0`, `0.00` (decimals), `mm:ss`, `hh:mm:ss`, `m` (minutes, rounded up), `s` (seconds), `upper`, `lower`.
+- Clock values take a spreadsheet-style date pattern, letters in any case: `yyyy` `yy`, `mmmm` (December) `mmm` (Dec) `mm` `m`
+  (month), `dddd` (Monday) `ddd` (Mon) `dd` `d`, `hh` `h`, `mm` `m` (minutes when right after an hour or right before seconds),
+  `ss` `s`, and `AM/PM`, `am/pm` or `A/P` for a 12-hour clock (hours are 24-hour without it). Put words in "double quotes".
+  Examples: `{clock.time|hh:mm}` → 15:04, `{clock.time|h:mm am/pm}` → 3:04 pm, `{clock.date|dd/mm/yyyy}` → 07/12/2026,
+  `{clock.now|dddd d mmmm, h:mm AM/PM}` → Monday 7 December, 3:04 PM.
 - `{{` and `}}` write a literal `{` and `}`. A name that is not a field shows nothing, so spell them exactly.
 - `sampleContent.params` holds the values the preview uses, for example `"params": { "minutes": 5 }`.
 
@@ -112,7 +118,7 @@ shown on stream.
 |---|---|---|
 | `countdown` | `duration` [10m], `start` (`shown` or `time`), `target` ("HH:MM", for `time`; the next time the clock reads it) | `remaining` (duration), `done` (yes/no), `elapsed` (duration) |
 | `countup` | none | `elapsed` (duration) |
-| `clock` | `format` (`24h` or `12h`), `seconds` (toggle) | `time`, `date` |
+| `clock` | `format` (`24h` or `12h`), `seconds` (toggle) | `time` (in the tool's format), `date` (local long date), `now` (`yyyy-mm-dd hh:mm`); all three take a date pattern |
 | `random` | `items` (list), `every` (duration, at least 1s) | `item`: a random one, never the same twice in a row |
 | `rotate` | `items` (list), `every` | `item`, `index` (1 is the first) |
 | `counter` | `start`, `step` | `count` (changed with buttons in the dock) |

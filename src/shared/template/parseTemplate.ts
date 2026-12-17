@@ -12,7 +12,8 @@
 import type { TemplatePart } from './TemplatePart';
 
 const NAME = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/;
-const FORMAT = /^[A-Za-z0-9:.]{1,16}$/;
+// formats: letters, digits and the punctuation date patterns use (e.g. dd/mm/yyyy, h:mm AM/PM, "at" hh:mm)
+const FORMAT = /^[A-Za-z0-9:.,\/\- "'\\]{1,40}$/;
 const MAX_NAME = 64;
 
 /**

@@ -44,6 +44,8 @@ On Linux, browser docks are not available under Wayland; run OBS under X11 (XWay
 - A design can declare **fields** (design editor, *Fields* tab): settings such as a number, duration, choice or toggle that show up
   under *Settings* on each panel in the dock. Use them in text as `{name}` (or `{name|mm:ss}`, `{name|upper}`...).
 - *Import / export* backs up all panels and designs as JSON and imports them again.
+- [docs/PLACEHOLDERS_AND_TOOLS.md](docs/PLACEHOLDERS_AND_TOOLS.md) lists every placeholder, tool setting and value, and all
+  formats: numbers, durations, date and time patterns such as `{clock.date|dd/mm/yyyy}`, and text case.
 
 ## Designing with an AI assistant
 [docs/AI_DESIGN_SKILL.md](docs/AI_DESIGN_SKILL.md) is a ready-made skill / system prompt for an AI
