@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OBS Panels — controls dock</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0d11}
+a{color:#f5b947}a:hover{color:#ffd486}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #f5b947;outline-offset:2px}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,77,77,.6)}70%{box-shadow:0 0 0 8px rgba(255,77,77,0)}100%{box-shadow:0 0 0 0 rgba(255,77,77,0)}}
+.tally-on{animation:pulse 1.6s ease-out infinite}
+@media (prefers-reduced-motion: reduce){.tally-on{animation:none}}
+</style>
+</helmet>
+<div style="width: 420px; min-height: 1100px; box-sizing: border-box; background: #111318; color: #e8eaef; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #23262e">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="#1c1f26" stroke="#3a3f4b"></rect><rect x="5" y="15" width="16" height="5" rx="1.5" fill="#f5b947"></rect><rect x="5" y="9" width="10" height="3" rx="1" fill="#8a91a0"></rect></svg>
+      <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: .01em">OBS Panels</div>
+    </div>
+    <sc-if value="{{linkLost}}" hint-placeholder-val="{{false}}">
+      <div role="status" style="display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 999px; background: #3a1414; border: 1px solid #8a2c2c; font-size: 11.5px; color: #ffb4b4">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1L11 10H1Z" fill="none" stroke="#ff7a7a" stroke-width="1.4" stroke-linejoin="round"></path><path d="M6 4.5v2.5M6 8.4v.1" stroke="#ff7a7a" stroke-width="1.4" stroke-linecap="round"></path></svg>
+        View not responding
+      </div>
+    </sc-if>
+  </header>
+
+  <section style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #23262e">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .12em; color: #9aa1af">ON AIR</div>
+      <div style="font-size: 12px; color: #c5c9d3">{{liveCount}} of {{total}} live</div>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 8px">
+      <button onClick="{{cueNext}}" style="height: 52px; border: 0; border-radius: 10px; background: #f5b947; color: #1a1406; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-weight: 600; font-size: 14px">
+        <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px"><span style="font-size: 10.5px; font-weight: 500; opacity: .75">NEXT CUE</span><span>{{nextName}}</span></span>
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l9 6-9 6z" fill="#1a1406"></path></svg>
+      </button>
+      <button onClick="{{hideAll}}" style="height: 52px; border-radius: 10px; background: #1a1d24; border: 1px solid #343944; color: #e8eaef; font-weight: 500">Clear all</button>
+    </div>
+  </section>
+
+  <section style="padding: 12px 16px 6px; display: flex; justify-content: space-between; align-items: center">
+    <div style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; letter-spacing: .12em; color: #9aa1af">RUNDOWN</div>
+    <div style="display: flex; gap: 4px; background: #181b21; border: 1px solid #262a33; border-radius: 8px; padding: 3px">
+      <button style="border: 0; background: #2a2f3a; color: #e8eaef; border-radius: 6px; padding: 4px 10px; font-size: 11.5px">All</button>
+      <button style="border: 0; background: transparent; color: #9aa1af; border-radius: 6px; padding: 4px 10px; font-size: 11.5px">Live</button>
+      <button style="border: 0; background: transparent; color: #9aa1af; border-radius: 6px; padding: 4px 10px; font-size: 11.5px">Scene: Intro</button>
+    </div>
+  </section>
+
+  <div style="display: flex; flex-direction: column; gap: 8px; padding: 6px 16px 16px">
+    <sc-for list="{{panels}}" as="p" hint-placeholder-count="6">
+      <div style="{{p.cardStyle}}">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 12px">
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #7d8494; width: 16px">{{p.num}}</div>
+          <div style="width: 72px; height: 41px; border-radius: 5px; background: #05070a; position: relative; overflow: hidden; flex-shrink: 0; border: 1px solid #262a33">
+            <div style="{{p.thumbStyle}}"></div>
+          </div>
+          <button onClick="{{p.select}}" style="flex: 1; min-width: 0; text-align: left; background: transparent; border: 0; color: inherit; padding: 0; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</span>
+            <span style="display: flex; gap: 6px; font-size: 11px; color: #9aa1af"><span>{{p.preset}}</span><span>·</span><span>{{p.pos}}</span><span>·</span><span>{{p.anim}}</span></span>
+          </button>
+          <button onClick="{{p.toggle}}" aria-pressed="{{p.live}}" aria-label="Toggle on air" style="{{p.tallyStyle}}" class="{{p.tallyClass}}">{{p.tallyText}}</button>
+        </div>
+        <sc-if value="{{p.selected}}" hint-placeholder-val="{{false}}">
+          <div style="border-top: 1px solid #2a2e38; padding: 10px 12px 12px 40px; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px 10px; align-items: center; font-size: 12px">
+              <label style="color: #9aa1af" for="t1">Title</label>
+              <input id="t1" value="{{p.title}}" style="background: #0d0f13; border: 1px solid #2f3440; border-radius: 6px; color: #e8eaef; padding: 7px 9px; font: inherit">
+              <label style="color: #9aa1af" for="t2">Subtitle</label>
+              <input id="t2" value="{{p.subtitle}}" style="background: #0d0f13; border: 1px solid #2f3440; border-radius: 6px; color: #e8eaef; padding: 7px 9px; font: inherit">
+              <span style="color: #9aa1af">Auto-hide</span>
+              <div style="display: flex; gap: 6px">
+                <button style="background: #1a1d24; border: 1px solid #343944; color: #c5c9d3; border-radius: 6px; padding: 5px 9px; font-size: 11.5px">Off</button>
+                <button style="background: #2a2f3a; border: 1px solid #f5b947; color: #f5b947; border-radius: 6px; padding: 5px 9px; font-size: 11.5px">8 s</button>
+                <button style="background: #1a1d24; border: 1px solid #343944; color: #c5c9d3; border-radius: 6px; padding: 5px 9px; font-size: 11.5px">15 s</button>
+                <button style="background: #1a1d24; border: 1px solid #343944; color: #c5c9d3; border-radius: 6px; padding: 5px 9px; font-size: 11.5px">30 s</button>
+              </div>
+            </div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap">
+              <a href="Editor.dc.html" style="text-decoration: none; background: #f5b947; color: #1a1406; border-radius: 6px; padding: 7px 12px; font-weight: 600; font-size: 12px">Edit design</a>
+              <button style="background: #1a1d24; border: 1px solid #343944; color: #e8eaef; border-radius: 6px; padding: 6px 11px; font-size: 12px">Duplicate</button>
+              <button style="background: #1a1d24; border: 1px solid #343944; color: #e8eaef; border-radius: 6px; padding: 6px 11px; font-size: 12px">Move</button>
+              <button style="background: transparent; border: 1px solid #5a2a2a; color: #ff8a8a; border-radius: 6px; padding: 6px 11px; font-size: 12px; margin-left: auto">Delete</button>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="margin-top: auto; border-top: 1px solid #23262e; padding: 12px 16px 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+    <a href="Presets.dc.html" style="text-decoration: none; text-align: center; background: #1a1d24; border: 1px solid #343944; color: #e8eaef; border-radius: 8px; padding: 11px 8px; font-weight: 500">+ From preset</a>
+    <a href="Editor.dc.html" style="text-decoration: none; text-align: center; background: #1a1d24; border: 1px solid #343944; color: #e8eaef; border-radius: 8px; padding: 11px 8px; font-weight: 500">Design editor</a>
+    <button style="background: #1a1d24; border: 1px solid #343944; color: #e8eaef; border-radius: 8px; padding: 11px 8px; font-weight: 500">Import / export</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"linkLost":{"editor":"boolean","default":false},"$preview":{"width":420,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { live: { a: true, c: true }, sel: 'a', cue: 1 };
+  }
+  renderVals() {
+    const P = [
+      { id: 'a', name: 'Host — Alex Rivera', title: 'Alex Rivera', subtitle: 'Host · Weekly Build', preset: 'Classic', pos: 'Bottom left', anim: 'Slide', thumb: 'left:6px;bottom:6px;width:34px;height:9px;background:#fff;border-left:3px solid #f5b947' },
+      { id: 'b', name: 'Guest — Sam Okafor', title: 'Sam Okafor', subtitle: 'Guest · Rust tooling', preset: 'Ribbon', pos: 'Bottom left', anim: 'Wipe', thumb: 'left:6px;bottom:6px;width:40px;height:10px;background:#5b5bf0;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)' },
+      { id: 'c', name: 'Sponsor bug', title: 'Sponsored by', subtitle: '[Sponsor name]', preset: 'Badge', pos: 'Top right', anim: 'Pop', thumb: 'right:6px;top:6px;width:12px;height:12px;border-radius:50%;background:#3ddc84' },
+      { id: 'd', name: 'Breaking ticker', title: 'Live', subtitle: 'Scrolling headline text', preset: 'Ticker', pos: 'Bottom edge', anim: 'Rise', thumb: 'left:0;right:0;bottom:0;height:7px;background:#e23b3b' },
+      { id: 'e', name: 'Up next — schedule', title: 'Up next', subtitle: '3 items', preset: 'Glass', pos: 'Right third', anim: 'Fade', thumb: 'right:6px;top:8px;width:22px;height:25px;border-radius:3px;background:rgba(255,255,255,.35)' },
+      { id: 'f', name: 'Starting soon', title: 'Starting soon', subtitle: 'Animated SVG loop', preset: 'Neon loop', pos: 'Full frame', anim: 'Zoom', thumb: 'inset:0;background:radial-gradient(circle at 50% 60%,#8b5cf6 0,#1a0b33 70%)' },
+    ];
+    const { live, sel, cue } = this.state;
+    const panels = P.map((p, i) => {
+      const on = !!live[p.id];
+      const selected = sel === p.id;
+      return {
+        ...p,
+        num: String(i + 1).padStart(2, '0'),
+        live: on,
+        selected,
+        thumbStyle: 'position:absolute;' + p.thumb,
+        cardStyle: 'border-radius:10px;background:' + (selected ? '#1a1d24' : '#15171d') + ';border:1px solid ' + (on ? '#7a2b2b' : selected ? '#3a3f4b' : '#23262e') + ';overflow:hidden',
+        tallyText: on ? 'LIVE' : 'OFF',
+        tallyClass: on ? 'tally-on' : '',
+        tallyStyle: 'min-width:70px;height:44px;border-radius:8px;font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.08em;font-weight:500;' + (on ? 'background:#d93636;border:1px solid #ff6b6b;color:#fff' : 'background:#0d0f13;border:1px solid #343944;color:#9aa1af'),
+        toggle: () => this.setState({ live: { ...live, [p.id]: !on } }),
+        select: () => this.setState({ sel: selected ? null : p.id }),
+      };
+    });
+    const next = P[cue % P.length];
+    return {
+      linkLost: this.props.linkLost ?? false,
+      panels,
+      total: P.length,
+      liveCount: panels.filter((p) => p.live).length,
+      nextName: next.name,
+      cueNext: () => this.setState({ live: { [next.id]: true }, cue: cue + 1 }),
+      hideAll: () => this.setState({ live: {} }),
+    };
+  }
+}
+</script>
+</body>
+</html>
