@@ -18,7 +18,7 @@
 
 <script setup lang="ts">
 // One preset in its own 1920x1080 stage, drawn by the same component as the view, with buttons to replay its entrance and exit.
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { normalizePanel } from '../../shared/model/normalizePanel';
 import { BACKDROPS } from '../../shared/presets/BACKDROPS';
 import type { Preset } from '../../shared/presets/Preset';
@@ -38,6 +38,7 @@ function replay() {
     render.value?.play(false, false);
     requestAnimationFrame(() => render.value?.play(true, true));
 }
+onMounted(() => render.value?.play(true, true));
 const out = () => render.value?.play(false, true);
 
 defineExpose({ replay });

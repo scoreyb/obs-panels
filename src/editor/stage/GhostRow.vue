@@ -1,12 +1,5 @@
 <template>
-    <div v-if="editor.groupDraft || editor.ghosts.value.length" class="ghost-row" role="group" aria-label="Ghosts and group members">
-        <template v-if="editor.groupDraft">
-            <span class="ghost-label">Member</span>
-            <button
-                v-for="m in editor.groupDraft.value.members" :key="m.memberId" type="button" class="seg member-chip" :aria-pressed="editor.activeMember.value === m.memberId"
-                @click="editor.switchMember(m.memberId)"
-            >{{ m.name }}</button>
-        </template>
+    <div v-if="!editor.groupMode && editor.ghosts.value.length" class="ghost-row" role="group" aria-label="Ghosts">
         <template v-if="editor.ghosts.value.length">
             <span class="ghost-label">Ghosts</span>
             <button
@@ -18,8 +11,7 @@
 </template>
 
 <script setup lang="ts">
-// The row above the stage: the members of the group being edited (to switch between), and a toggle for each other panel of the
-// group, or other dock panel, to show dimmed on the stage. Panels shown are snapped to; dropping against one attaches to it.
+// The row above the stage: a toggle for each other panel of the group, or other dock panel, to show dimmed on the stage. Panels shown are snapped to; dropping against one attaches to it.
 import { useEditor } from '../composables/useEditor';
 
 const editor = useEditor();

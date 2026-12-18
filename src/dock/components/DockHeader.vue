@@ -4,6 +4,7 @@
             <LogoIcon />
             <span class="brand-name">OBS Panels</span>
         </div>
+        <UndoButtons />
         <div class="link-pill" role="status" :hidden="!failed">
             <WarnIcon />
             View not responding
@@ -13,6 +14,7 @@
 
 <script setup lang="ts">
 // The brand and the link status: nothing is shown while the view answers, a red pill when it stops.
+import UndoButtons from './UndoButtons.vue';
 import LogoIcon from './icons/LogoIcon.vue';
 import WarnIcon from './icons/WarnIcon.vue';
 

@@ -65,7 +65,7 @@
         <AutoHideField :auto-hide="panel.autoHide" @update="set((p) => (p.autoHide = $event))" />
 
         <div class="actions">
-            <a class="btn btn-amber btn-small" :href="'editor.html?panel=' + encodeURIComponent(panel.id)">Edit design</a>
+            <a class="btn btn-amber btn-small" :href="editorLink(dock.state.value, panel)">Edit design</a>
             <button type="button" class="btn btn-small" @click="dock.duplicate(panel.id)">Duplicate</button>
             <button type="button" class="btn btn-small" aria-label="Move up" title="Move up" :disabled="index <= 0" @click="dock.move(panel.id, -1)">↑</button>
             <button type="button" class="btn btn-small" aria-label="Move down" title="Move down" :disabled="index >= total - 1" @click="dock.move(panel.id, 1)">↓</button>
@@ -92,6 +92,7 @@ import { withPanelSettings } from '../../tools/withPanelSettings';
 import { tickerEntriesOf } from '../../shared/ticker/tickerEntriesOf';
 import { withTickerEntries } from '../../shared/ticker/withTickerEntries';
 import { tickerStatuses } from '../model/tickerStatuses';
+import { editorLink } from '../model/editorLink';
 import TickerEntries from '../../ui/components/TickerEntries.vue';
 import { toolInputs } from '../model/toolInputs';
 import { useDock } from '../composables/useDock';

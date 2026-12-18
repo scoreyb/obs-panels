@@ -36,9 +36,9 @@ jobs:
           name: obs-panels-zip
           path: obs-panels.zip
 
-  visual:
-    # Pixel comparison against tests/visual/__screenshots__. Optional: baselines are recorded on a developer machine,
-    # so font rendering on the runner may differ slightly. It never blocks the build or a release.
+  browser:
+    # Behaviour tests in a real browser (tests/browser). They use real timers to check animation timing,
+    # so a slow runner can occasionally fail one; they never block the build or a release.
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -49,11 +49,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:visual
+      - run: npm run test:browser
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: visual-diffs
+          name: browser-test-results
           path: test-results/
 
   release:

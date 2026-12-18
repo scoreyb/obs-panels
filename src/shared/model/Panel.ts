@@ -9,6 +9,8 @@ export interface Panel {
     id: string;
     name: string;
     display: boolean;
+    /** the dock's Next cue and Clear all skip a locked panel (it is only ever taken on or off by its own Live button); absent: not locked */
+    locked?: boolean;
     /** seconds until it hides itself again; 0 for never */
     autoHide: number;
     /** ms epoch when it was last taken live; tools measure from it */

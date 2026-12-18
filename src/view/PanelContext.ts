@@ -9,7 +9,13 @@ export interface PanelContext {
     tick: Ref<number>;
     /** true when some tool's values change with time */
     needsTick: Ref<boolean>;
-    /** a ticker reports the entries it has on its track (at every loop wrap) */
+    /** the panel is on screen (entering, on or leaving); a ticker runs only then */
+    onAir: Ref<boolean>;
+    /** text may scroll (false in a still preview) */
+    scrolls: boolean;
+    /** a static render (thumbnail, editor): a ticker's track is already full instead of starting empty */
+    prefilled: boolean;
+    /** a ticker reports the entries that are on screen on its track (when they change) */
     playing(entries: { id: string; text: string }[]): void;
     /** the text no longer has the same shape: measure the box again */
     requestFit(): void;

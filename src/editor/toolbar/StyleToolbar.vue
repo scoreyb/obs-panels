@@ -15,7 +15,7 @@
         <div class="tb-section" role="group" aria-label="Panel style" :hidden="target !== 'panel'">
             <ToolbarCapsule label="Background">
                 <ToolbarIcon name="bucket" label="Background" />
-                <ToolbarSwatch label="Background colour" :value="design.background.colour" @set="editor.mutate((d) => (d.background.colour = $event))" />
+                <ToolbarSwatch label="Background colour" :value="design.background.colour" @set="editor.mutate((d) => (d.background.colour = $event), { label: 'Fill colour' })" />
             </ToolbarCapsule>
             <ToolbarCapsule label="Border">
                 <ToolbarIcon name="border" label="Border" />
@@ -29,22 +29,22 @@
         </div>
         <div class="tb-section" role="group" aria-label="Text style" :hidden="target === 'panel'">
             <ToolbarCapsule label="Font">
-                <select class="tb-select" aria-label="Font" :value="design.type[keys.font]" @change="editor.mutate((d) => (d.type[keys.font] = ($event.target as HTMLSelectElement).value as FontId))">
+                <select class="tb-select" aria-label="Font" :value="design.type[keys.font]" @change="editor.mutate((d) => (d.type[keys.font] = ($event.target as HTMLSelectElement).value as FontId), { label: 'Font' })">
                     <option v-for="(f, id) in FONTS" :key="id" :value="id">{{ f.label }}</option>
                 </select>
             </ToolbarCapsule>
             <ToolbarCapsule label="Text size">
                 <span class="tb-glyph" aria-hidden="true">Aa</span>
-                <ToolbarStepper label="Text size" :value="design.type[keys.size]" :min="8" :max="300" unit="px" :step="2" @set="editor.mutate((d) => (d.type[keys.size] = Math.min(keys.max, $event)))" />
+                <ToolbarStepper label="Text size" :value="design.type[keys.size]" :min="8" :max="300" unit="px" :step="2" @set="editor.mutate((d) => (d.type[keys.size] = Math.min(keys.max, $event)), { label: 'Text size' })" />
             </ToolbarCapsule>
             <ToolbarCapsule label="Text colour">
                 <span class="tb-glyph tb-glyph-a" aria-hidden="true" :style="{ '--u': normalizeHex(design.type[keys.colour]) ?? '#ffffff' }">A</span>
-                <ToolbarSwatch label="Text colour" :value="design.type[keys.colour]" @set="editor.mutate((d) => (d.type[keys.colour] = $event))" />
+                <ToolbarSwatch label="Text colour" :value="design.type[keys.colour]" @set="editor.mutate((d) => (d.type[keys.colour] = $event), { label: 'Text colour' })" />
             </ToolbarCapsule>
             <ToolbarCapsule label="Text style">
-                <ToolbarToggle class="tb-b" label="Bold" :pressed="design.type[keys.weight] >= 700" @set="editor.mutate((d) => (d.type[keys.weight] = $event ? 700 : 400))">B</ToolbarToggle>
-                <ToolbarToggle class="tb-i" label="Italic" :pressed="design.type[keys.italic]" @set="editor.mutate((d) => (d.type[keys.italic] = $event))">I</ToolbarToggle>
-                <ToolbarToggle label="Uppercase" :pressed="design.type[keys.upper]" @set="editor.mutate((d) => (d.type[keys.upper] = $event))">AA</ToolbarToggle>
+                <ToolbarToggle class="tb-b" label="Bold" :pressed="design.type[keys.weight] >= 700" @set="editor.mutate((d) => (d.type[keys.weight] = $event ? 700 : 400), { label: 'Bold' })">B</ToolbarToggle>
+                <ToolbarToggle class="tb-i" label="Italic" :pressed="design.type[keys.italic]" @set="editor.mutate((d) => (d.type[keys.italic] = $event), { label: 'Italic' })">I</ToolbarToggle>
+                <ToolbarToggle label="Uppercase" :pressed="design.type[keys.upper]" @set="editor.mutate((d) => (d.type[keys.upper] = $event), { label: 'Uppercase' })">AA</ToolbarToggle>
             </ToolbarCapsule>
         </div>
     </div>

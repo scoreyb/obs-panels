@@ -84,7 +84,7 @@ const editor = useEditor();
 const [labelId, nameId, typeId, minId, maxId, stepId, unitId, optionsId, defaultId, sampleId] = Array.from({ length: 10 }, () => useId());
 
 const sample = computed(() => paramValues(editor.design.value, { content: editor.content.value })[props.param.id]);
-const edit = (fn: (p: Param) => void) => editor.mutate((d) => fn(d.params[props.index]));
+const edit = (fn: (p: Param) => void) => editor.mutate((d) => fn(d.params[props.index]), { label: 'Edit field', key: 'field:' + props.index });
 const swap = (j: number) => editor.mutate((d) => { [d.params[props.index], d.params[j]] = [d.params[j], d.params[props.index]]; });
 
 function editNumber(key: 'min' | 'max' | 'step', text: string) {
@@ -126,7 +126,7 @@ function retype(e: Event) {
 
 function remove() {
     const id = props.param.id;
-    editor.mutate((d) => { d.params.splice(props.index, 1); });
+    editor.mutate((d) => { d.params.splice(props.index, 1); }, { label: 'Remove field' });
     editor.mutateContent((c) => { delete c.params[id]; });
 }
 </script>

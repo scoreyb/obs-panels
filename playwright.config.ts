@@ -1,17 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
-    testDir: 'tests/visual',
+    testDir: 'tests/browser',
     testMatch: '**/*.spec.ts',
-    snapshotPathTemplate: '{testDir}/__screenshots__/{arg}{ext}',
     fullyParallel: false,
     workers: 1,
     retries: 0,
     reporter: [['list']],
     timeout: 30_000,
-    expect: {
-        toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: 'disabled', caret: 'hide', scale: 'css' },
-    },
     use: {
         ...devices['Desktop Chrome'],
         browserName: 'chromium',

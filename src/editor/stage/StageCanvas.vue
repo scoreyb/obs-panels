@@ -1,11 +1,11 @@
 <template>
     <div ref="view" class="view" :class="{ dragging }" :data-mode="editor.mode.value" tabindex="0" aria-label="Stage preview. Click the panel to select it, arrow keys nudge.">
         <div
-            ref="stage" class="estage" :style="{ transform: `scale(${scale})`, '--inv': 1 / scale, background }"
+            ref="stage" class="estage" :class="{ 'ghosts-live': editor.groupMode }" :style="{ transform: `scale(${scale})`, '--inv': 1 / scale, background }"
             @pointerdown="onDown" @pointermove="onMove" @pointerup="onEnd" @pointercancel="onEnd"
         >
             <PanelRender
-                v-for="g in shownGhosts" :key="g.key" :ref="(el) => setGhostRender(g.panel.id, el)" class="ghost" :class="{ 'ghost-off': !ghostIsOn(g.key) }" static :scroll="false" :ticking="false" keep-layout
+                v-for="g in shownGhosts" :key="g.key" :ref="(el) => setGhostRender(g.panel.id, el)" class="ghost" :class="{ 'ghost-off': !ghostIsOn(g.key) }" :data-ghost="g.key" :title="editor.groupMode ? 'Edit ' + g.name : undefined" static :scroll="false" :ticking="false" keep-layout
                 :panel="g.panel" :z-index="1" :place="attachPlace(g.panel, layout.placements.value)" @built="layout.refresh()"
             />
             <PanelRender
@@ -98,7 +98,8 @@ const scale = useStageScale(view, () => placeToolbar());
 // ---- ghosts: the other panels of the group (or dock panels), dimmed; the draft is laid out against them ----
 const ghostRenders = new Map<string, InstanceType<typeof PanelRender>>();
 const setGhostRender = (id: string, el: unknown) => (el ? ghostRenders.set(id, el as InstanceType<typeof PanelRender>) : ghostRenders.delete(id));
-const ghostIsOn = (key: string) => editor.ghostOn.value.includes(key);
+/** in a group every other member is always shown */
+const ghostIsOn = (key: string) => editor.groupMode || editor.ghostOn.value.includes(key);
 /** the ghosts that are drawn: the toggled ones, the members of a group (the draft may hang off any of them, directly or through others) and the one the draft is attached to */
 const shownGhosts = computed<Ghost[]>(() =>
     editor.ghosts.value.filter((g) => ghostIsOn(g.key) || !g.key.startsWith('panel:') || g.key === design.value.layout.attach?.to),
@@ -275,6 +276,15 @@ function onGapUp(e: PointerEvent) {
 // ---- pointer: click selects, drag moves ----
 function onDown(e: PointerEvent) {
     const t = e.target as Element;
+    const ghost = t.closest<HTMLElement>('.ghost');
+    if (ghost) {
+        // a dimmed member: clicking it opens it for editing (only in a group; other ghosts are just for positioning)
+        if (editor.groupMode && ghost.dataset.ghost) {
+            e.preventDefault();
+            editor.switchMember(ghost.dataset.ghost);
+        }
+        return;
+    }
     const el = t.closest<HTMLElement>('.panel');
     if (!el) {
         if (!t.closest('.stoolbar')) select(null);
@@ -376,7 +386,7 @@ function onDocKeyDown(e: KeyboardEvent) {
     editor.mutate((des) => {
         des.layout.offsetX += d[0];
         des.layout.offsetY += d[1];
-    });
+    }, { label: 'Nudge', key: 'nudge' });
 }
 /** when the arrow key is let go, the panel may belong to another anchor now */
 function onDocKeyUp(e: KeyboardEvent) {
@@ -417,6 +427,10 @@ onBeforeUnmount(() => {
 .estage .ghost { opacity: 0.35; filter: saturate(0.25); pointer-events: none; }
 .estage .ghost .panel { pointer-events: none; cursor: default; }
 .estage .ghost.ghost-off { visibility: hidden; }
+/* the stage shows the designed layout at once: no gliding when another member is opened or a design changes */
+.estage .panel.glide { transition: none; }
+.estage.ghosts-live .ghost .panel { pointer-events: auto; cursor: pointer; }
+.estage.ghosts-live .ghost:hover .panel { outline: calc(3px * var(--inv)) solid var(--amber); outline-offset: calc(2px * var(--inv)); }
 .gap-handle { position: absolute; z-index: 7; pointer-events: none; }
 .gap-handle.gap-v { width: 0; border-left: calc(2px * var(--inv)) dashed #38d5ff; }
 .gap-handle.gap-h { height: 0; border-top: calc(2px * var(--inv)) dashed #38d5ff; }

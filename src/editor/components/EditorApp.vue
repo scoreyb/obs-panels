@@ -14,6 +14,7 @@
         <DesignRail @import="sheet = 'import'" />
         <main class="centre">
             <StageTools />
+            <MemberBar />
             <GhostRow />
             <StageCanvas />
             <TimelineStrip />
@@ -26,6 +27,8 @@
     <ExportSheet v-if="sheet === 'export'" @close="sheet = null" />
     <ImportSheet v-if="sheet === 'import'" @close="sheet = null" />
     <UseDesignSheet v-if="editor.usePrompt.value" :ask="editor.usePrompt.value" />
+    <LeaveGroupSheet v-if="editor.leavePrompt.value" />
+    <UseGroupSheet v-if="editor.groupPrompt.value" :ask="editor.groupPrompt.value" />
 </template>
 
 <script setup lang="ts">
@@ -36,6 +39,7 @@ import ExportSheet from '../sheets/ExportSheet.vue';
 import ImportSheet from '../sheets/ImportSheet.vue';
 import InspectorPanel from '../inspector/InspectorPanel.vue';
 import StageCanvas from '../stage/StageCanvas.vue';
+import MemberBar from '../stage/MemberBar.vue';
 import GhostRow from '../stage/GhostRow.vue';
 import StageTools from '../stage/StageTools.vue';
 import TimelineStrip from '../timeline/TimelineStrip.vue';
@@ -44,6 +48,8 @@ import { useEditorStore } from '../composables/useEditorStore';
 import EditorHeader from './EditorHeader.vue';
 import DuplicateForm from './DuplicateForm.vue';
 import SaveAsForm from './SaveAsForm.vue';
+import LeaveGroupSheet from '../sheets/LeaveGroupSheet.vue';
+import UseGroupSheet from '../sheets/UseGroupSheet.vue';
 import UseDesignSheet from '../sheets/UseDesignSheet.vue';
 
 const editor = useEditorStore();
@@ -53,11 +59,27 @@ const saveAs = ref(false);
 const duplicate = ref(false);
 const notice = computed(() => editor.notice.value);
 
-/** Ctrl/Cmd+S saves, scoped to this document */
+/** a text box, where Ctrl+Z is the browser's own text undo */
+function isTextEntry(t: EventTarget | null): boolean {
+    const el = t as HTMLElement | null;
+    if (!el || !el.tagName) return false;
+    if (el.tagName === 'TEXTAREA' || el.isContentEditable) return true;
+    return el.tagName === 'INPUT' && ['text', 'search', 'url', 'email', 'tel', 'password', 'number', ''].includes((el as HTMLInputElement).type);
+}
+
+/** Ctrl/Cmd+S saves, Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl+Y redo; scoped to this document */
 function onKey(e: KeyboardEvent) {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const key = e.key.toLowerCase();
+    if (key === 's') {
         e.preventDefault();
         editor.save();
+    } else if (key === 'z' || key === 'y') {
+        // typing in a text box keeps the browser's own undo; everywhere else it is the editor's history
+        if (isTextEntry(e.target)) return;
+        e.preventDefault();
+        if (key === 'y' || e.shiftKey) editor.redo();
+        else editor.undo();
     }
 }
 

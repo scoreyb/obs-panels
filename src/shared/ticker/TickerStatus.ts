@@ -1,1 +1,1 @@
-export type TickerStatus = 'on-air' | 'queued' | 'leaving' | 'off';
+export type TickerStatus = 'on-air' | 'queued' | 'off';
