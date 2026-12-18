@@ -10,8 +10,7 @@
             </span>
             <span v-if="statuses" class="entry-status" :data-status="statuses.get(row.id) ?? 'off'" role="status">
                 <template v-if="statuses.get(row.id) === 'on-air'">On air</template>
-                <template v-else-if="statuses.get(row.id) === 'queued'">Queued · next loop</template>
-                <template v-else-if="statuses.get(row.id) === 'leaving'">Leaving · next loop</template>
+                <template v-else-if="statuses.get(row.id) === 'queued'">Queued · next pass</template>
                 <template v-else>Off</template>
             </span>
         </div>
@@ -21,7 +20,7 @@
 
 <script setup lang="ts">
 // The entries of a ticker: a row each with a text box, an on/off switch, move and delete buttons, and (in the dock) what the view
-// says about it: On air, Queued · next loop, Leaving or Off. Typing is sent on after a short pause (so saving does not get in the
+// says about it: On air, Queued · next pass or Off. Typing is sent on after a short pause (so saving does not get in the
 // way of typing); the other changes are sent at once. A new entry starts off, so a story can be written first and switched on later.
 import { onBeforeUnmount, ref, watch } from 'vue';
 import type { TickerEntry } from '../../shared/ticker/TickerEntry';
@@ -86,6 +85,6 @@ onBeforeUnmount(() => {
 .entry-buttons { grid-column: 2; display: flex; gap: 4px; }
 .entry-status { grid-column: 2; font-size: 11px; color: var(--muted); }
 .entry-status[data-status='on-air'] { color: #4ade80; }
-.entry-status[data-status='queued'], .entry-status[data-status='leaving'] { color: var(--amber); }
+.entry-status[data-status='queued'] { color: var(--amber); }
 .entry-add { align-self: flex-start; }
 </style>

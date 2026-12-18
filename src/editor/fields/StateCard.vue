@@ -72,7 +72,7 @@ const options = computed(() => conditionOptions(editor.design.value));
 const missing = computed(() => !!cond.value && conditionLabel(editor.design.value, cond.value.name) === null);
 const active = computed(() => STATE_FIELDS.filter((f) => f.key in props.state));
 
-const edit = (fn: (s: DesignState) => void) => editor.mutate((d) => fn(d.states[props.index]));
+const edit = (fn: (s: DesignState) => void) => editor.mutate((d) => fn(d.states[props.index]), { label: 'Edit state', key: 'state:' + props.index });
 const swap = (j: number) => editor.mutate((d) => { [d.states[props.index], d.states[j]] = [d.states[j], d.states[props.index]]; });
 const setName = (e: Event) => edit((s) => (s.when = conditionText({ name: (e.target as HTMLSelectElement).value, not: !!cond.value?.not })));
 const setNot = (e: Event) => edit((s) => (s.when = conditionText({ name: cond.value?.name ?? '', not: (e.target as HTMLSelectElement).value === 'off' })));

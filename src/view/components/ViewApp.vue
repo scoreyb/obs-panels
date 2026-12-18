@@ -1,8 +1,8 @@
 <template>
     <div ref="container" class="container" :style="frameStyle">
         <PanelRender
-            v-for="(panel, index) in panels" :key="panel.id" :ref="(el) => setRender(panel.id, el)" :panel="panel" :z-index="index + 1" :animate="animate"
-            :place="attachPlace(panel, layout.placements.value)" :air="airOf(panel)" :keep-layout="!!panel.group" @built="layout.refresh()" @ticker="onTicker(panel.id, $event)"
+            v-for="(panel, index) in panels" :key="panel.id" :ref="(el) => setRender(panel.id, el)" :panel="panel" :z-index="index + 1"
+            :place="attachPlace(panel, layout.placements.value)" :keep-layout="!!panel.group" @built="layout.refresh()" @ticker="onTicker(panel.id, $event)" @hidden="onHidden(panel.id, $event)"
         />
     </div>
     <div v-if="logLines.length" class="log">
@@ -11,8 +11,9 @@
 </template>
 
 <script setup lang="ts">
-// The browser source: shows the live panels of the shared state in a 1920x1080 frame scaled to the window,
-// takes them off again after their auto-hide time, and answers the dock's commands.
+// The browser source: shows the live panels of the shared state in a 1920x1080 frame scaled to the window, takes them off again
+// after their auto-hide time, and answers the dock's commands. Every change goes through the one Director, which orders what
+// viewers see (exits, then layout, then entrances); this component only says what is wanted and carries the director's orders out.
 import { computed, nextTick, watch, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue';
 import type { AppState } from '../../shared/model/AppState';
 import type { Panel } from '../../shared/model/Panel';
@@ -20,9 +21,11 @@ import { StateStore } from '../../shared/sync/StateStore';
 import { FrameWidthKey } from '../FrameWidthKey';
 import { fitStage } from '../fitStage';
 import { attachPlace } from '../attachPlace';
-import { GroupSequencer } from '../sequence/GroupSequencer';
-import type { MemberAir } from '../sequence/MemberAir';
-import type { SequencerIo } from '../sequence/SequencerIo';
+import type { PhaseReport } from '../../shared/sync/PhaseReport';
+import { AutoHide } from '../AutoHide';
+import { Director } from '../director/Director';
+import type { WantedPanel } from '../director/WantedPanel';
+import { prefersReducedMotion } from '../prefersReducedMotion';
 import { useAttachLayout } from '../composables/useAttachLayout';
 import PanelRender from './PanelRender.vue';
 
@@ -46,20 +49,18 @@ function setRender(id: string, el: unknown) {
     if (el) renders.set(id, el as InstanceType<typeof PanelRender>);
     else renders.delete(id);
 }
-/** the panels of groups are laid out against each other from their rendered boxes (see useAttachLayout) */
-/** what each group member is doing now: it trails the state while a show/hide sequence plays (see GroupSequencer) */
-const airs = shallowRef(new Map<string, MemberAir>());
-const sequencers = new Map<string, GroupSequencer>();
-const airOf = (p: Panel) => (p.group ? (airs.value.get(p.id)?.air ?? p.display) : undefined);
-const sequencerIo: SequencerIo = {
-    apply(patch) {
-        const next = new Map(airs.value);
-        for (const [id, m] of Object.entries(patch)) next.set(id, { ...(next.get(id) ?? { air: false, collapsed: true }), ...m });
-        airs.value = next;
-    },
-    async exited(ids) {
-        await nextTick();
-        await Promise.all(ids.map((id) => renders.get(id)?.settled()));
+/** the group members that are laid out as nothing right now, as the director has them (it trails the state while a transition plays) */
+const collapsed = shallowRef<ReadonlyMap<string, boolean>>(new Map());
+/** panels that a state with `hide` is holding off screen (reported by each PanelRender) */
+const hiddenBy = new Map<string, boolean>();
+let ready = false;
+let lastReport = '';
+let report: PhaseReport = { phases: {}, waiting: [] };
+
+const director = new Director({
+    panel: (id) => renders.get(id)?.handle(),
+    setCollapsed(next) {
+        collapsed.value = next;
     },
     async relayout() {
         const before = layout.placements.value;
@@ -68,18 +69,31 @@ const sequencerIo: SequencerIo = {
         return layout.placements.value !== before;
     },
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-    reduced: () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
-};
-function sync(list: AppState['panels'], instant: boolean) {
-    const wanted = new Map<string, Record<string, boolean>>();
-    for (const p of list) if (p.group) wanted.set(p.group.instanceId, { ...wanted.get(p.group.instanceId), [p.id]: p.display });
-    for (const id of [...sequencers.keys()]) if (!wanted.has(id)) sequencers.delete(id);
-    for (const [instance, want] of wanted) {
-        let seq = sequencers.get(instance);
-        if (!seq) sequencers.set(instance, (seq = new GroupSequencer(sequencerIo)));
-        if (instant) seq.reset(want);
-        else void seq.set(want);
-    }
+    now: () => performance.now(),
+    reduced: prefersReducedMotion,
+    report(next) {
+        report = next;
+        autoHider.update(panels.value, next.phases);
+        const key = JSON.stringify(next);
+        if (key === lastReport) return;
+        lastReport = key;
+        store.publishPhases(next);
+    },
+});
+
+/** what the shared state asks for: on air when `display` is on and no state hides the panel */
+function wantedNow(): Map<string, WantedPanel> {
+    return new Map(panels.value.map((p) => [p.id, { on: p.display && !hiddenBy.get(p.id), group: p.group?.instanceId ?? null, slot: p.group?.slot ?? null, locked: !!p.locked }]));
+}
+/** a batch of changes (a revision, a state starting or stopping to hide a panel, an auto-hide) goes to the director once the panels are rendered */
+async function sync() {
+    await nextTick();
+    void director.set(wantedNow());
+}
+function onHidden(id: string, hidden: boolean) {
+    if (hiddenBy.get(id) === hidden) return;
+    hiddenBy.set(id, hidden);
+    if (ready) void sync();
 }
 const layout = useAttachLayout(
     () =>
@@ -91,7 +105,7 @@ const layout = useAttachLayout(
                 key: p.group!.memberId,
                 attach: p.design.layout.attach ?? null,
                 offset: { x: p.design.layout.offsetX, y: p.design.layout.offsetY },
-                collapsed: airs.value.get(p.id)?.collapsed ?? !p.display,
+                collapsed: collapsed.value.get(p.id) ?? !p.display,
                 anchor: p.design.layout.anchor,
                 slot: () => renders.get(p.id)?.slot ?? null,
             })),
@@ -104,8 +118,6 @@ function onTicker(id: string, entries: { id: string; text: string }[]) {
     playing.set(id, entries);
     store.publishTicker(id, entries);
 }
-/** false for the very first state, so a reload does not replay every entrance */
-const animate = ref(false);
 const logLines = ref<string[]>([]);
 let debug = false;
 
@@ -114,42 +126,23 @@ function log(...args: unknown[]) {
     logLines.value = [...logLines.value, args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ')];
 }
 
-/** auto-hide: a timer per panel that is on air */
-const entries = new Map<string, { shown: boolean; timer: ReturnType<typeof setTimeout> | null }>();
-
-function autoHide(id: string) {
-    const entry = entries.get(id);
-    if (entry) entry.timer = null;
+/** auto-hide counts from when a panel's entrance has finished */
+const autoHider = new AutoHide((id) =>
     store.update((s) => {
         const p = s.panels.find((x) => x.id === id);
         if (p) p.display = false;
-    });
-}
+    }),
+);
 
 function apply(state: AppState) {
-    const live = new Set(state.panels.map((p) => p.id));
-    for (const [id, entry] of entries) {
-        if (live.has(id)) continue;
-        if (entry.timer) clearTimeout(entry.timer);
-        entries.delete(id);
-    }
-    for (const panel of state.panels) {
-        let entry = entries.get(panel.id);
-        if (!entry) {
-            entry = { shown: false, timer: null };
-            entries.set(panel.id, entry);
-        }
-        if (panel.display && !entry.shown) {
-            entry.shown = true;
-            if (panel.autoHide > 0) entry.timer = setTimeout(() => autoHide(panel.id), panel.autoHide * 1000);
-        } else if (!panel.display && entry.shown) {
-            entry.shown = false;
-            if (entry.timer) clearTimeout(entry.timer);
-            entry.timer = null;
-        }
-    }
     panels.value = state.panels;
-    sync(state.panels, !animate.value);
+    autoHider.update(state.panels, report.phases);
+    // the first state is shown as it is, so a reload does not replay every entrance
+    if (ready) void sync();
+    else {
+        director.reset(wantedNow());
+        layout.refresh();
+    }
 }
 
 const store = new StateStore('view', {
@@ -159,6 +152,7 @@ const store = new StateStore('view', {
     },
     onPing() {
         for (const [id, entries] of playing) store.publishTicker(id, entries);
+        store.publishPhases(report);
     },
     onCommand(name) {
         log('command', name);
@@ -173,15 +167,12 @@ const store = new StateStore('view', {
     },
 });
 panels.value = store.state.panels;
-sync(store.state.panels, true);
 
-onMounted(async () => {
+onMounted(() => {
     store.start();
-    layout.refresh();
-    await nextTick();
-    animate.value = true;
+    ready = true;
 });
-onBeforeUnmount(() => entries.forEach((e) => e.timer && clearTimeout(e.timer)));
+onBeforeUnmount(() => autoHider.dispose());
 </script>
 
 <style lang="scss">

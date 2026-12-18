@@ -6,7 +6,6 @@ import { normalizeContent } from '../../src/shared/model/normalizeContent';
 import { normalizeState } from '../../src/shared/model/normalizeState';
 import { readState } from '../../src/shared/sync/readState';
 import { applyState } from '../../src/shared/states/applyState';
-import { nextTickerSnapshot } from '../../src/shared/ticker/nextTickerSnapshot';
 import { normalizeTickerEntries } from '../../src/shared/ticker/normalizeTickerEntries';
 import { tickerEntryStatus } from '../../src/shared/ticker/tickerEntryStatus';
 import { tickerItemsOf } from '../../src/shared/ticker/tickerItemsOf';
@@ -81,60 +80,14 @@ test('the editor copies changed ticker entries to a panel', () => {
     assert.equal(target.title, 'keep');
 });
 
-// ---- adopting changes at the wrap of the loop (a fake loop clock drives the "events") ----
-test('snapshot: edits wait for the wrap while the ticker is on air, and apply at once when it is not', () => {
-    let latest = [entry('a', 'A'), entry('b', 'B')];
-    let playing = nextTickerSnapshot([], latest, false, false); // first build
-    assert.deepEqual(playing.map((e) => e.text), ['A', 'B']);
-
-    // a fake loop clock: events are 'edit' (the entries change) and 'wrap' (the loop ends)
-    const log: string[] = [];
-    const run = (event: 'edit' | 'wrap', onAir = true) => {
-        playing = nextTickerSnapshot(playing, latest, event === 'wrap', onAir);
-        log.push(event + ':' + playing.map((e) => e.text).join('|'));
-    };
-    latest = [entry('a', 'A edited'), entry('b', 'B')];
-    run('edit');
-    latest = [entry('a', 'A edited'), entry('b', 'B'), entry('c', 'C', false)];
-    run('edit');
-    latest = [entry('a', 'A edited'), entry('b', 'B'), entry('c', 'C', true)];
-    run('edit');
-    latest = [entry('b', 'B'), entry('a', 'A edited'), entry('c', 'C')]; // reordered
-    run('edit');
-    assert.deepEqual(playing.map((e) => e.text), ['A', 'B'], 'nothing on the track changed mid-loop');
-    run('wrap');
-    assert.deepEqual(playing.map((e) => e.text), ['B', 'A edited', 'C']);
-    // the wrap with nothing new keeps the very same snapshot (so the track is not rebuilt)
-    const same = playing;
-    run('wrap');
-    assert.equal(playing, same);
-    // disabling and removing wait for the wrap too
-    latest = [entry('b', 'B'), entry('c', 'C', false)];
-    run('edit');
-    assert.equal(playing.length, 3);
-    run('wrap');
-    assert.deepEqual(playing.map((e) => e.id), ['b']);
-    // not on air: a change applies immediately
-    latest = [entry('x', 'X')];
-    run('edit', false);
-    assert.deepEqual(playing.map((e) => e.id), ['x']);
-    assert.equal(log.length, 9);
-});
-
-test('snapshot: placeholders are part of the text, so they are not re-adopted when only values change', () => {
-    const latest = [entry('a', 'Time {clock.time}')];
-    const playing = nextTickerSnapshot([], latest, false, false);
-    assert.equal(nextTickerSnapshot(playing, [entry('a', 'Time {clock.time}')], true, true), playing);
-});
-
 // ---- status of a row in the dock ----
-test('status: on air, queued (enabled or edited, not on the track yet), leaving and off', () => {
+test('status: on air, queued (enabled or edited, not on screen yet) and off', () => {
     const playing = [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }];
     assert.equal(tickerEntryStatus(entry('a', 'A'), playing), 'on-air');
     assert.equal(tickerEntryStatus(entry('a', 'A edited'), playing), 'queued');
     assert.equal(tickerEntryStatus(entry('c', 'C'), playing), 'queued');
     assert.equal(tickerEntryStatus(entry('c', 'C', false), playing), 'off');
-    assert.equal(tickerEntryStatus(entry('b', 'B', false), playing), 'leaving');
+    assert.equal(tickerEntryStatus(entry('b', 'B', false), playing), 'off');
     assert.equal(tickerEntryStatus(entry('a', 'A'), null), 'queued');
     assert.equal(tickerEntryStatus(entry('a', 'A', false), null), 'off');
 });

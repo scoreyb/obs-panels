@@ -1,12 +1,12 @@
 <template>
-    <div ref="slot" class="slot" :class="{ pending: place === null }" :style="slotStyle">
+    <div ref="slot" class="slot" :class="{ pending: place === null }" :style="slotStyle" :data-panel="panel.id">
         <PanelBox :key="key" :panel="built" :place="place" :smooth="smooth" />
     </div>
 </template>
 
 <script setup lang="ts">
-// Renders one panel (content + design) in the 1920x1080 frame and plays its in/out animations.
-// Used by the view; the dock thumbnails and the editor stage use it too (`static` for a panel that is simply shown).
+// Renders one panel (content + design) in the 1920x1080 frame. It never decides when to show or hide itself: in the view the
+// director calls enter/exit/reverse/finish/show/hide (see PanelHandle); `static` panels (dock thumbnails, the editor stage) are simply shown.
 // All user text goes in as text nodes; the only markup that is ever imported is custom SVG, and only after sanitizeSvg().
 // The panel is rebuilt (its PanelBox remounted) whenever its design, content, shownAt or tool state change, or when another of
 // the design's states starts to hold (then the old box cross-fades into the new one).
@@ -18,6 +18,7 @@ import { matchState } from '../../shared/states/matchState';
 import { createToolset } from '../../tools/createToolset';
 import type { Toolset } from '../../tools/Toolset';
 import { PanelPlayer } from '../animation/PanelPlayer';
+import type { PanelHandle } from '../director/PanelHandle';
 import { FLEX } from '../FLEX';
 import { anchorParts } from '../anchorParts';
 import { useToolTicker } from '../composables/useToolTicker';
@@ -38,8 +39,6 @@ const props = withDefaults(
         scroll?: boolean;
         /** false: tool values (a running clock) are not kept up to date */
         ticking?: boolean;
-        /** whether showing and hiding is animated (the very first state is not, so a reload does not replay every entrance) */
-        animate?: boolean;
         /** shown at all times, without animation, whatever panel.display says */
         static?: boolean;
         /** show this state (an index into design.states) instead of the one that holds now; -1 is the panel's own text */
@@ -48,12 +47,10 @@ const props = withDefaults(
         place?: { x: number; y: number } | null;
         /** hiding keeps the panel laid out (invisible) instead of removing it, so panels attached to it can be positioned */
         keepLayout?: boolean;
-        /** on air as far as the view is concerned (a group's choreography holds it back until the right moment); absent: whatever panel.display says */
-        air?: boolean;
     }>(),
-    { zIndex: 1, scroll: true, ticking: true, animate: true, static: false, forceState: null, place: undefined, keepLayout: false, air: undefined },
+    { zIndex: 1, scroll: true, ticking: true, static: false, forceState: null, place: undefined, keepLayout: false },
 );
-const emit = defineEmits<{ fit: [result: NonNullable<PanelFitter['result']>]; built: []; ticker: [entries: { id: string; text: string }[]] }>();
+const emit = defineEmits<{ fit: [result: NonNullable<PanelFitter['result']>]; built: []; ticker: [entries: { id: string; text: string }[]]; hidden: [hidden: boolean] }>();
 
 /** how long one state fades into the next */
 const STATE_FADE_MS = 250;
@@ -113,10 +110,16 @@ const key = computed(() => boxKey(built.value, drawn.value));
 let lastKey = key.value;
 let lastBase = baseSignature.value;
 
+/** the panel is on screen (entering, on or leaving): a ticker only runs then, and starts again from the right edge when it goes on air */
+const onAir = ref(false);
+
 const context: PanelContext = {
     lookup: (name) => toolset.value.lookup(name),
     tick: ticker.tick,
     needsTick,
+    onAir,
+    scrolls: props.scroll,
+    prefilled: props.static,
     playing: (entries) => emit('ticker', entries),
     requestFit() {
         const f = getFitter();
@@ -177,14 +180,17 @@ const slotStyle = computed(() => {
     return { left: sx, right: sx, top: sy, bottom: sy, justifyContent: FLEX[col], alignItems: FLEX[row], zIndex: String(props.zIndex) };
 });
 
-// ---- showing and hiding ----
+// ---- showing and hiding: only when told to ----
 let player: PanelPlayer | null = null;
-let shown = false;
+const ANIMATION_GRACE_MS = 150;
+let timeout: ReturnType<typeof setTimeout> | undefined;
 
-let lastPlay: Promise<void> = Promise.resolve();
-function play(entering: boolean, animate = props.animate) {
-    shown = entering;
-    lastPlay = player!.play(props.panel, entering, animate);
+/** play an entrance or an exit by hand (the editor's preview buttons, the demo); a stuck animation is finished after its time */
+function play(entering: boolean, animate = true): Promise<void> {
+    clearTimeout(timeout);
+    const done = entering ? player!.enter(props.panel, animate) : player!.exit(props.panel, animate);
+    if (player!.running) timeout = setTimeout(() => player!.finish(), props.panel.design.animation.duration + ANIMATION_GRACE_MS);
+    return done;
 }
 
 /** what has to happen once a freshly built PanelBox is in the DOM */
@@ -214,35 +220,41 @@ onMounted(() => {
     else el.style.display = 'none';
     const f = getFitter();
     f.scroll = props.scroll;
-    player = new PanelPlayer(el, f, () => ticker.refresh(), () => props.keepLayout);
+    player = new PanelPlayer(el, f, () => { onAir.value = true; ticker.refresh(); }, () => { onAir.value = false; }, () => props.keepLayout);
     el.addEventListener('panelfit', ((e: CustomEvent) => emit('fit', e.detail)) as EventListener);
     afterBuild();
-    if (wanted()) play(true, props.static ? false : props.animate);
+    if (props.static) player.show();
+    emit('hidden', hidden.value);
 });
 
 onUpdated(afterBuild);
 
-/** on screen: always when static, else when the panel is on air and no state hides it */
-const wanted = () => props.static || ((props.air ?? props.panel.display) && !hidden.value);
-watch(wanted, (on) => {
-    if (on === shown) return;
-    play(on);
-});
+/** a state that hides the panel starts or stops holding: the director decides what that means on screen */
+watch(hidden, (h) => emit('hidden', h));
 
 watch(() => props.scroll, (v) => {
     getFitter().scroll = v;
 });
 
 onBeforeUnmount(() => {
+    clearTimeout(timeout);
     player?.dispose();
     running?.stop();
     fitter?.dispose();
 });
 
 defineExpose({
-    /** resolves when the show or hide that is playing has finished */
-    settled: () => lastPlay,
-    /** show or hide with the designed animation */
+    /** what the director asks of a panel */
+    handle: (): PanelHandle => ({
+        duration: () => props.panel.design.animation.duration,
+        enter: () => player!.enter(props.panel),
+        exit: () => player!.exit(props.panel),
+        reverse: () => player!.reverse(),
+        finish: () => player!.finish(),
+        show: () => player!.show(),
+        hide: () => player!.hide(),
+    }),
+    /** show or hide with the designed animation, on request (the editor's preview) */
     play,
     /** measure the text again now */
     fit: () => {
@@ -322,9 +334,10 @@ defineExpose({
 .panel.kind-ticker { flex-direction: row; align-items: stretch; overflow: hidden; }
 .panel .ticker-label { position: relative; z-index: 1; flex: none; display: flex; align-items: center; line-height: 1; white-space: pre; }
 .panel .ticker-scroll { position: relative; flex: 1 1 auto; min-width: 0; overflow: hidden; display: flex; align-items: center; }
-.panel .ticker-track { display: flex; width: max-content; will-change: transform; }
-.panel .ticker-group { display: flex; flex: none; }
-.panel .ticker-item { flex: none; white-space: pre; }
+.panel .ticker-track { position: relative; display: flex; width: 100%; will-change: transform; }
+.panel .ticker-item { position: absolute; top: 0; white-space: pre; }
+.panel .ticker-strut { position: static; visibility: hidden; width: 0; overflow: hidden; }
+.panel .ticker-ghost { visibility: hidden; left: 0; pointer-events: none; }
 
 /* badge */
 .panel.kind-badge .badge-svg { @include fill-parent; width: 100%; height: 100%; overflow: visible; }
@@ -334,7 +347,6 @@ defineExpose({
 /* continuous decorative animations: only when the design asks for a loop, never with reduced motion */
 @keyframes dash { to { stroke-dashoffset: -320; } }
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes tick { to { transform: translateX(-50%); } }
 @keyframes glow { 50% { opacity: 0.45; } }
 @keyframes drift { 50% { transform: translateY(-6px) rotate(4deg); } }
 @keyframes morph { 50% { d: path("M30 20C90 -10 330 0 370 30C410 60 390 130 330 140C250 152 80 150 35 125C-5 100 -20 45 30 20Z"); } }
@@ -347,7 +359,6 @@ defineExpose({
     .panel.loop .a-glow { animation: glow 2.4s ease-in-out infinite; }
     .panel.loop .a-drift { animation: drift 4s ease-in-out infinite; }
     .panel.loop .blob-path { animation: morph 7s ease-in-out infinite; }
-    .panel.loop .ticker-track { animation: tick linear infinite; }
 }
 .panel.clip-ribbon .text { display: contents; }
 

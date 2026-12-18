@@ -25,6 +25,7 @@ export function normalizePanel(raw?: unknown): Panel {
         id: typeof src.id === 'string' && src.id ? src.id : newId(),
         name,
         display: src.display === true,
+        ...(src.locked === true ? { locked: true } : {}),
         autoHide: num(src.autoHide, 0, 0, 86400),
         shownAt: typeof src.shownAt === 'number' && Number.isFinite(src.shownAt) && src.shownAt >= 0 ? src.shownAt : null,
         toolState: normalizeToolState(src.toolState),

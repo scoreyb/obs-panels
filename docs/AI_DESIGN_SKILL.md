@@ -417,6 +417,8 @@ panels that stack, sit beside each other, or must not overlap. A single design f
   the others in that slot off air with their exit animation. Use it for alternatives that share one place,
   for example a Guest and a Host name box, both anchored bottom-left with no `attach`. Members without a
   slot are never affected.
+  A member the operator has locked in the dock is the exception: it stays on air and wins its slot, so a
+  slot mate going live does not take it off.
 - Give every member a sensible `anchor` of its own: it is what is used when the attachment is removed.
 - The ticker spans the real width of the screen at any aspect ratio, and the members attached to it follow
   its top edge.

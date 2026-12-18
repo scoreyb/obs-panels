@@ -86,7 +86,7 @@ function setType(type: BgType) {
         if (SVG_TYPES.includes(type)) {
             if (d.shape.clip === 'none' && !d.background.svg) d.shape.clip = 'ribbon';
         } else d.shape.clip = 'none';
-    });
+    }, { label: 'Background type' });
 }
 
 /** false (and a note) when the file is too big; a note for a big one that is still accepted */

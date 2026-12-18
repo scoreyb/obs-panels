@@ -10,6 +10,7 @@ import { STORAGE_KEY } from '../model/STORAGE_KEY';
 import { emptyState } from '../model/emptyState';
 import { nextRev } from '../model/nextRev';
 import type { LinkInfo } from './LinkInfo';
+import type { PhaseReport } from './PhaseReport';
 import type { StoreHandlers } from './StoreHandlers';
 import type { SyncRole } from './SyncRole';
 import { Transport } from './Transport';
@@ -81,6 +82,9 @@ export class StateStore {
             case 'ticker':
                 if (Array.isArray(msg.entries) && typeof msg.panelId === 'string') this.handlers.onTicker?.(msg.panelId, msg.entries as { id: string; text: string }[]);
                 break;
+            case 'phases':
+                if (msg.report && typeof msg.report === 'object') this.handlers.onPhases?.(msg.report as PhaseReport);
+                break;
             case 'pong':
                 this.link.lastPong = Date.now();
                 this.link.via = new Set([via]);
@@ -111,6 +115,11 @@ export class StateStore {
     /** tell the other pages which entries a ticker has on its track (not part of the state; not stored) */
     publishTicker(panelId: string, entries: { id: string; text: string }[]) {
         this.transport.send('ticker', { panelId, entries });
+    }
+
+    /** tell the other pages what each panel is doing on screen (not part of the state; not stored) */
+    publishPhases(report: PhaseReport) {
+        this.transport.send('phases', { report });
     }
 
     ping() {

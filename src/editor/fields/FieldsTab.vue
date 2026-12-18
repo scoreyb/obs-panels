@@ -60,7 +60,7 @@ function addField() {
     let n = 1;
     while (taken('field' + n)) n++;
     const param = newParam(newType.value, 'field' + n, 'Field ' + n);
-    if (param) editor.mutate((d) => { d.params.push(param); });
+    if (param) editor.mutate((d) => { d.params.push(param); }, { label: 'Add field' });
 }
 
 function addTool() {
@@ -69,6 +69,6 @@ function addTool() {
     let id = kind;
     while (taken(id)) id = kind + ++n;
     const tool = normalizeTool({ id, kind, panelSettings: defaultPanelSettings(getTool(kind)!) });
-    if (tool) editor.mutate((d) => { d.tools.push(tool); });
+    if (tool) editor.mutate((d) => { d.tools.push(tool); }, { label: 'Add tool' });
 }
 </script>

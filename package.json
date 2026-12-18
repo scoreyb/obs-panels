@@ -9,9 +9,8 @@
     "watch": "vite",
     "typecheck": "vue-tsc --noEmit && vue-tsc --noEmit -p tsconfig.test.json",
     "test": "vitest run",
-    "test:visual": "npm run build && playwright test",
-    "test:visual:update": "npm run build && playwright test --update-snapshots && node tests/visual/contact-sheet.mjs",
-    "test:visual:sheet": "node tests/visual/contact-sheet.mjs"
+    "screenshots": "npm run build && playwright test --config scripts/readme-screenshots.config.ts",
+    "test:browser": "npm run build && playwright test"
   },
   "license": "SEE LICENSE IN README.md",
   "devDependencies": {

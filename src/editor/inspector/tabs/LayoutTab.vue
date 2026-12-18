@@ -5,7 +5,7 @@
         <div class="anchor-grid" role="group" aria-label="Anchor">
             <button
                 v-for="a in ANCHORS" :key="a" type="button" class="anchor-btn" :aria-label="label(a)" :title="label(a)"
-                :aria-pressed="layout.anchor === a" @click="editor.mutate((d) => { d.layout = reanchor(d.layout, a); })"
+                :aria-pressed="layout.anchor === a" @click="editor.mutate((d) => { d.layout = reanchor(d.layout, a); }, { label: 'Anchor' })"
             ></button>
         </div>
     </div>

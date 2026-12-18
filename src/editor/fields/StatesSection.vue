@@ -43,6 +43,6 @@ watch(() => design.value.states.length, (n) => {
 
 function addState() {
     const first = options.value[0];
-    if (first) editor.mutate((d) => { d.states.push({ when: first.name }); });
+    if (first) editor.mutate((d) => { d.states.push({ when: first.name }); }, { label: 'Add state' });
 }
 </script>

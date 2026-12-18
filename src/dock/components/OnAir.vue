@@ -2,33 +2,37 @@
     <section class="onair">
         <div class="section-head">
             <span class="mono-label">ON AIR</span>
-            <div class="live-info">{{ live }} of {{ panels.length }} live</div>
+            <div class="live-info">{{ sum.live }} of {{ sum.total }} live<template v-if="sum.locked"> · {{ sum.locked }} locked</template></div>
         </div>
         <div class="cue-row">
-            <button type="button" class="cue" :disabled="next < 0" @click="dock.cueNext()">
+            <button type="button" class="cue" :disabled="sum.next < 0" @click="dock.cueNext()">
                 <span class="cue-text">
                     <span class="cue-label">NEXT CUE</span>
-                    <span><template v-if="next >= 0">{{ panels[next].name }}</template><template v-else-if="panels.length">All live</template><template v-else>No panels</template></span>
+                    <span>
+                        <template v-if="sum.next >= 0">{{ panels[sum.next].name }}</template>
+                        <template v-else-if="!sum.total">No panels</template>
+                        <template v-else-if="sum.locked">Nothing to cue</template>
+                        <template v-else>All live</template>
+                    </span>
                 </span>
                 <PlayIcon />
             </button>
-            <button type="button" class="btn clear" :disabled="live === 0" @click="dock.hideAll()">Clear all</button>
+            <button type="button" class="btn clear" :disabled="!sum.clearable" @click="dock.hideAll()">Clear all</button>
         </div>
     </section>
 </template>
 
 <script setup lang="ts">
 // The on-air controls: how many panels are live, Next cue (takes the next panel in the rundown live and hides the
-// others) and Clear all.
+// others) and Clear all. Locked panels are skipped by both.
 import { computed } from 'vue';
-import { nextCueIndex } from '../../shared/cue/nextCueIndex';
 import { useDock } from '../composables/useDock';
+import { onAirSummary } from '../model/onAirSummary';
 import PlayIcon from './icons/PlayIcon.vue';
 
 const dock = useDock();
 const panels = computed(() => dock.state.value.panels);
-const live = computed(() => panels.value.filter((p) => p.display).length);
-const next = computed(() => nextCueIndex(panels.value, dock.state.value.cue));
+const sum = computed(() => onAirSummary(panels.value, dock.state.value.cue));
 </script>
 
 <style lang="scss">
