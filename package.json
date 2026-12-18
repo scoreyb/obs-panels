@@ -26,8 +26,8 @@
     "typescript": "~5.8",
     "vite": "^6.4.6",
     "vite-plugin-singlefile": "^2.3.4",
-    "vitest": "^3.2.7",
+    "vitest": "^4.1.11",
     "vue": "^3.5.47",
-    "vue-tsc": "^2.2.12"
+    "vue-tsc": "^3.4.3"
   }
 }
